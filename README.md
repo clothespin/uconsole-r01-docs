@@ -7,8 +7,12 @@ each claim cites. Created in WBS **R0** (`16-publish-wbs.md`) from the repo topo
 Two documents bear on this repo and they do not agree on its page tree; the difference is recorded
 under "Open disagreement" below rather than silently resolved.
 
-**R0 state: skeleton.** `content/` holds four empty section directories, `evidence/` and `assets/`
-hold `.gitkeep` only. No page exists, so nothing builds yet; R5 writes the pages.
+**State after R5: pages written, placeholders listed.** `content/` holds the user-facing pages
+(install, first boot, Wi-Fi/Bluetooth, cellular, GNSS, audio, battery, suspend, recovery,
+troubleshooting) plus the licence position in `content/support/licence.md`. `NOTICE-image.md` and
+`PROVENANCE.md` at the root are **placeholders**, and `TODO.md` lists every placeholder and every
+unverified claim a reader can see. `evidence/` still holds `.gitkeep` only — pages name their
+captures and quote the decisive lines, with the captures held privately (see `TODO.md`).
 
 ## What this repo owns (§2.5)
 
@@ -46,6 +50,7 @@ holds `series=`, `kernel=`, `rootfs=`, `image=`).
 ## CI: what it proves today
 
 `ci.yml` runs exactly one job with a body, `lint`: it fails on any tracked path matching §2.6.
+(After R5 the pages exist, but the other four jobs are still disabled — `TODO.md`, "Structural gaps".)
 
 `build`, `claims`, `versions` and `prose` (§5.2) are present as **disabled** jobs
 (`if: ${{ false }}`) with the work named in a TODO; enabling them is R5's. They are disabled rather
@@ -56,7 +61,7 @@ When R5 finishes, a green run will prove: *the docs build, every published claim
 something that was measured, and the versions the matrix names exist.* It will not prove that the
 docs work for a newcomer (V2), nor that recovery works (V3) (§5.6).
 
-## Open disagreement: which page tree
+## Resolved by R5: which page tree
 
 - `design-repos.md` §4.5 (this repo's layout authority) specifies `content/` with `user/`,
   `support/`, `recovery/`, `build/`.
@@ -66,16 +71,36 @@ docs work for a newcomer (V2), nor that recovery works (V3) (§5.6).
 
 Both are design outputs; neither supersedes the other on this point. R0 followed §4.5 (the repo
 topology design is the one that defines this repo's directories) and recorded the conflict here
-instead of inventing a third tree. R5 must reconcile them deliberately, and PB3's link check is the
-gate that will notice if it does not.
+instead of inventing a third tree.
 
-## Open disagreement: book engine
+**R5 resolution:** the skeleton tree wins, and DS4's pages are mapped onto it, because renaming the
+directories would invalidate `book.toml`, the CI paths and this README for no reader benefit:
+
+| DS4 page (§1.1) | this repo |
+|---|---|
+| `install/flash.md`, `install/first-boot.md` | `content/user/install.md`, `content/user/first-boot.md` |
+| `hardware/wireless.md`, `cellular-4g.md`, `gnss.md`, `audio.md`, `battery.md` | `content/user/{wireless,cellular-4g,gnss,audio,battery}.md` |
+| `hardware/overview.md`, `display.md`, `input.md` | not written yet (the status table carries their state) |
+| `recovery.md` | `content/recovery/recovery.md` |
+| `reference/troubleshooting.md` | `content/user/troubleshooting.md` |
+| `support-matrix.yaml` + `.md` | the hand-written table in `content/README.md` (see `TODO.md`) |
+| `build/*`, `porting/*`, `writeup/*` | not written yet (`content/build/` is empty) |
+| the D15 licence position | `content/support/licence.md` |
+
+Splitting `user/` and `support/` this way also gives the licence page a home DS4 did not specify.
+
+## Resolved by R5: book engine
 
 `design-repos.md` §4.5 allows `book.toml` **or** `mkdocs.yml` and says DS4 decides; DS4 does not name
 an engine. R0 chose **mdBook** and set `src = "content"` so that §4.5's `content/` tree and mdBook's
 default `src/` are the same directory. If R5 prefers mkdocs, `book.toml` is deleted, `mkdocs.yml`
 appears, and the `content/` tree is unchanged — that is why nothing in the layout depends on the
 choice.
+
+**R5 keeps mdBook.** `create-missing = false` means a page listed in `content/SUMMARY.md` that does
+not exist fails the build, which is the assertion the design asks for. The one cost is that mdBook
+has no front matter, so each page states its `audience:` in its first line as prose rather than in a
+metadata block (recorded in `TODO.md`).
 
 ## Licence — inherited, never invented (D5)
 

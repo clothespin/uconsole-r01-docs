@@ -37,8 +37,11 @@ jobs:
           echo "ok: no forbidden path"
 
   build:
-    # TODO(R5): `mdbook build` in strict mode (book.toml sets create-missing = false); fail on a
-    # broken internal link or a missing page. ci/build.sh wraps it.
+    # TODO(R5 follow-up): `mdbook build` in strict mode (book.toml sets create-missing = false);
+    # fail on a broken internal link or a missing page. ci/build.sh wraps it. R5 wrote the pages and
+    # SUMMARY.md, so this job would now have something to build; it is still disabled because
+    # ci/build.sh does not exist and enabling a job that only echoes would report green for an
+    # assertion it does not make (§5.1 rule 2).
     if: ${{ false }}
     needs: lint
     runs-on: ubuntu-latest
@@ -46,9 +49,11 @@ jobs:
       - run: echo 'not implemented (R5)'
 
   claims:
-    # TODO(R5): every support-matrix row must carry an `evidence:` target, and every such target must
-    # exist in evidence/ or be a URL that answers 200 (allowlisted, 1 retry). PLAN §5.4: a published
-    # doc may only cite an artefact this repo ships.
+    # TODO(R5 follow-up): every support-matrix row must carry an `evidence:` target, and every such
+    # target must exist in evidence/ or be a URL that answers 200 (allowlisted, 1 retry). PLAN §5.4:
+    # a published doc may only cite an artefact this repo ships. Blocked on two decisions R5 did not
+    # take: there is no matrix YAML (the table in content/README.md is hand-written) and evidence/ is
+    # empty, because whether the lab captures publish is still open (docs/design-docs.md §4.6).
     if: ${{ false }}
     needs: lint
     runs-on: ubuntu-latest
@@ -56,7 +61,7 @@ jobs:
       - run: echo 'not implemented (R5)'
 
   versions:
-    # TODO(R5): parse the tuple from the matrix header and `git ls-remote` each named tag in the
+    # TODO(R5 follow-up): parse the tuple from the matrix header and `git ls-remote` each named tag in the
     # corresponding repo (edge E4); fail when a cited tag does not exist. Needs remotes, which R0
     # deliberately does not create.
     if: ${{ false }}
@@ -66,9 +71,11 @@ jobs:
       - run: echo 'not implemented (R5)'
 
   prose:
-    # TODO(R5): grep for the forbidden shapes — a LAN IP, a MAC, a lab path, and the words
+    # TODO(R5 follow-up): grep for the forbidden shapes — a LAN IP, a MAC, a lab path, and the words
     # "must have"/"should work" without an evidence link (§5.2). Kept as a separate job from `lint`
-    # because it is a rule about what the prose asserts, not about what the tree contains.
+    # because it is a rule about what the prose asserts, not about what the tree contains. R5 ran the
+    # patterns by hand over content/ (clean); the job is still disabled for the reason above: a job
+    # with no body must not report green.
     if: ${{ false }}
     needs: lint
     runs-on: ubuntu-latest
