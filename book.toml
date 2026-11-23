@@ -1,0 +1,14 @@
+# mdBook source config — see README.md "Open disagreement: book engine" for why mdBook and why
+# `src = "content"` (design-repos.md §4.5 names content/; mdBook's default is src/).
+#
+# The `build` CI job (§5.2) must run this in strict mode: create-missing = false means a page listed
+# in content/SUMMARY.md that does not exist fails the build, which is the "broken internal link or
+# missing page" assertion the design asks for.
+
+[book]
+title = "uConsole R-01"
+src = "content"
+
+[build]
+build-dir = "book"
+create-missing = false
