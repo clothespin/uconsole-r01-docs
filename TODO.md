@@ -53,6 +53,10 @@ that is still visible to a reader. Anything a reader can see but not use should 
 - **CI jobs `build`, `claims`, `versions` and `prose` are still disabled** (`if: ${{ false }}`), so
   nothing fails on a broken link, an unresolved claim, or a missing page today. Enabling `build`
   needs `mdbook` in CI; `claims` needs the evidence decision above.
+
+  **mdbook build verified locally 2026-11-22**: `mdbook 0.4.x` installed on the build
+  host, `mdbook build` exits 0 and writes 15 HTML pages to `book/`.  The CI job can
+  rely on it; what is still unverified is the *CI runner*, not the book itself.
 - **No `audience:` front matter.** mdBook has no front-matter support, so each page states its
   audience as a bolded first line instead. If the book moves to a static-site generator with front
   matter, this is a mechanical change.
