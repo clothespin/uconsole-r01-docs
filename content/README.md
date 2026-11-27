@@ -12,10 +12,15 @@ is the reason this book exists:
 
 > **Every claim about the device comes from output that was actually seen.**
 
-A claim whose capture is not in this repository names the capture and quotes the decisive line; the
-raw files are held with the project's lab notes, which are not published yet. Nothing here is
+An evidence line says what was measured, when, and the figure that decides it. Where the fact is
+in one of the project's repositories (image, rootfs, kernel, patches), the line names the file.
+Where it rests on the project's lab notes and raw captures, it ends *(lab notes, not published)*:
+the lab notes are not part of the beta release, so there is nothing to open. Nothing here is
 asserted from memory, from a datasheet alone, or from an assumption that a datasheet implies
 behaviour.
+
+**No image has been released**: there are no releases, no tags and no checksums yet. Pages say so
+where it matters.
 
 ## What works, at a glance
 
@@ -34,12 +39,12 @@ that is not present).
 | audio output | verified | operator heard left and right from the built-in speakers | headphone jack, jack detection, microphone |
 | battery discharge | verified | ~340 mA idle at 3.88 V, plus the per-state sweep | true pack capacity (the gauge is uncalibrated) |
 | charging | verified | `Charging` at ~1.07 A with the supply connected | charge termination, thermal limits |
-| suspend/resume | broken | `s2idle` resumes, then the Wi-Fi card is dead on the bus | whether suspend saves any current (never measured) |
+| suspend/resume | partial | one `s2idle` cycle on 2026-11-22: woke on the RTC alarm, the resume hook reset the Wi-Fi controller, `wlan0` usable 13 s after resume; without the hook the Wi-Fi card stays dead | more than one cycle; whether suspend saves any current (never measured) |
 | cellular data | verified | the module's own router (RNDIS): IPv4 lease and IPv6 `/64` on `usb0`, HTTP 200 over each; nothing is translated on the board | other carriers and SIMs; a SIM whose only connection is IPv6-only |
 | GNSS | partial | with assistance data the engine acquires within seconds and reports 3D fixes; the 50-minute engine limit of the modem is handled | reception with a proper antenna (on the improvised one a fix was held about a quarter of the time); time to first fix |
 | clean reboot | partial | repeated clean reboots observed on mainline | a stored boot_id pair per release |
-| watchdog | verified | systemd feeds `/dev/watchdog0`, 16 s timeout | recovery from a kernel-level hang |
-| package management | partial | pacman sync db, keyring, 204 packages | building every AUR package (some prebuilt binaries die of SIGILL) |
+| watchdog | partial | on the lab card of 2026-11-20 systemd fed `/dev/watchdog0`, 16 s timeout | the 300 s timeout the image's overlay sets now (not measured on a card); recovery from a kernel-level hang |
+| package management | partial | pacman sync db, keyring, 204 packages | building every AUR package (binaries using `fence.tso` died of SIGILL until the kernel emulated it; other such cases are unknown) |
 | GPU acceleration | unverified | — | nothing has been measured |
 | camera | unverified | no camera hardware present | — |
 | thermal | unverified | — | nothing has been measured |
@@ -66,16 +71,28 @@ skeleton. `TODO.md` at the repository root records what is still missing.
 
 ## Evidence
 
-- Support states above: the lab selftest capture (`evidence/boot-mainline-2026-11-20/`, 35 PASS /
-  0 FAIL / 3 HUMAN / 10 INFO), the audio and battery follow-up
-  (`evidence/battery-audio-mainline/`), the GNSS sky captures (`evidence/gps-sky/`), the 4G
-  captures (`evidence/4g-modem/`), the power sweep (`evidence/battery-runtime/sweep2.log`).
-  Capture files are held privately; the decisive lines are quoted on the page that relies on them.
+- Display pipeline, keyboard and trackball devices, Wi-Fi, Bluetooth, package management and the
+  16 s watchdog: one run of the lab's selftest on the lab card, 2026-11-20, kernel 7.3.5:
+  35 PASS, 0 FAIL, 3 HUMAN, 10 INFO. The three HUMAN rows are a keypress, a trackball movement
+  and a lit panel, which no command can observe (lab notes, not published).
+- The panel showing the console the right way up: photographed on 2026-11-20. Sound from both
+  built-in speakers: heard by the operator the same day (lab notes, not published).
+- Battery discharge and charging: a per-state current sweep on battery, 2026-11-21, one sample
+  per second, and a charge/discharge transition logged within one boot, 2026-11-20 (lab notes,
+  not published). [Battery](user/battery.md) has the figures.
+- Suspend: one cycle with the resume hook, 2026-11-22 (lab notes, not published).
+  [Suspend](user/suspend.md) quotes the log.
+- Cellular data and GNSS: measurements of 2026-11-26 and 2026-11-27, listed on
+  [Cellular data](user/cellular-4g.md) and [GNSS](user/gnss.md) (lab notes, not published).
+- The watchdog timeout the image is built with: the systemd drop-in in the overlay, which sets
+  `RuntimeWatchdogSec=300s`. The rootfs repository's `README.md` records that the running lab
+  card did not have that file on 2026-11-27.
 
 ## Not verified
 
 - No release image artefact exists yet, so no page here has been walked through on a card flashed
-  from a release. Every page names the behaviour it inherits from the image contract and marks that
-  inheritance as unverified.
-- States in the table above were measured on the lab card (kernel 7.3.5 build #84/#89), not on a
+  from a release. Pages that describe the image take that from the image builder's code and mark
+  it as unverified on hardware.
+- States in the table above were measured on lab cards: most on lab builds of kernel 7.3.5 in
+  November 2026, cellular data and GNSS on the packaged kernel 7.3.5-r01.4. None was measured on a
   release tuple.

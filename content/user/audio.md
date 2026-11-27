@@ -61,21 +61,21 @@ verified by an operator observation, not by a log line.
 
 ## Evidence
 
-- The codec patch, its OpenWrt 25.12 provenance, and the two GPIOs (PE1 speaker enable, PB2
-  `AUD_SWITCH`): the audio section of the battery/audio follow-up,
-  `evidence/battery-audio-mainline/README.md`, with the schematics
-  `evidence/battery-audio-mainline/clockwork_Mainboard_V3.14_Schematic.pdf` and the local patch
-  `patches/mainline-d1-uconsole-audio.patch`.
-- Both speakers audible, and the mixer state at that moment: `speaker-test-stereo-84.txt` in the
-  same directory; boot ID and build recorded there.
-- The silent scripted tests at −24 dB / −20.88 dB and their successful `aplay` exits:
-  `speaker-tone-84.txt`, `analog-path-84.txt`, `vendor-speaker-tone.txt`, `vendor-speaker-tone-replay.txt`
-  (the vendor boot's tests were silent too, until levels were raised in `alsamixer`).
-- PCM/DMA and clock figures, `hw:Codec,0` in the card list: `pcm-dma-84.txt`, `audio-probe-84.txt`.
-- Mixer restore through `alsactl`: `mixer-restore-84.txt`; initial quiet values:
-  `audio-mixer-initial-84.txt`.
-
-Captures are held privately; the numbers above are from the files named.
+- The codec patches and their origin in OpenWrt 25.12's D1/T113s codec series: patches 0006 to
+  0010 of the patch series, and `NOTICE-inheritance.md` in the patch repository.
+- The two GPIOs: the `codec` node of the board device tree (patch 0018 of the series), which
+  names PE1 and PB2, read against ClockworkPi's mainboard v3.14 schematic.
+- Both speakers audible, and the mixer state at that moment: `speaker-test -t sine -c 2 -l 1` on
+  the lab card, 2026-11-20, with the operator listening and the mixer captured in the same run
+  (lab notes, not published).
+- The silent scripted tests at −24 dB / −20.88 dB with successful `aplay` exits: a scripted tone
+  test on the lab card the same day, which the operator could not hear, with a snapshot of the
+  analog path during playback. The same test under the vendor's kernel, and a replay of it, were
+  silent too, until the levels were raised in `alsamixer` (lab notes, not published).
+- PCM, DMA and clock figures, and `hw:Codec,0` in the card list: a playback test of two seconds
+  of stereo at each rate, same day (lab notes, not published).
+- The initial quiet values, and the restore through `alsactl` without a reboot: mixer dumps
+  before and after, same day (lab notes, not published).
 
 ## Not verified
 

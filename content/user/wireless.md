@@ -5,7 +5,7 @@
 ## The hardware
 
 An AP6256 module (Broadcom BCM43456) behind SDIO, driven by upstream `brcmfmac`. Bluetooth is on the
-same module, driven by `btusb`/`btbcm` over the board's USB.
+same module, wired to a UART and driven by `hci_uart` (`hci_bcm`) with `btbcm`.
 
 ## Why the image carries firmware files
 
@@ -26,7 +26,7 @@ three is missing.
 
 The tempting fix — rename the `43455` firmware Arch does ship to the `43456` name — loads and then
 fails. Measured on 2026-11-22: the driver prints
-`brcmfmac: brcm_fw_alloc_request: using brcm/brcmfmac43456-sdio for chip BCM4345/9`, and twenty
+`brcmfmac: brcmf_fw_alloc_request: using brcm/brcmfmac43456-sdio for chip BCM4345/9`, and twenty
 seconds later `wlan0` does not exist. Reverting to the vendor file brought it back, reporting
 `version 7.45.96.61`. A firmware that loads is not a firmware that works.
 
@@ -39,8 +39,8 @@ the only NVRAM name it will ever ask for is
 
 ## Wi-Fi
 
-`iwd` is the supplicant and the only network manager on the image. A fresh image ships no profile,
-so join an access point from the panel console:
+`iwd` joins the network and `systemd-networkd` configures the address. A fresh image ships no
+profile, so join an access point from the panel console:
 
 ```sh
 iwctl
@@ -57,13 +57,16 @@ wlan0 present, driver=brcmfmac
 iwd station: connected, default gateway answers ping
 ```
 
-Two behaviours worth knowing:
+Two behaviours worth knowing, both from the lab cards:
 
-- `iwd`'s sandbox has to be relaxed on this kernel. The stock `rfkill-regulatory` drop-in makes
-  `iwd` loop trying to set a regulatory domain, and the loop is severe enough to reboot the board.
-  The image removes it; do not add it back.
-- Losing the interface does not fix itself on the lab image unless the netcheck timer is running
-  (three bad samples restart `iwd`). If `wlan0` disappears, restart the supplicant by hand first.
+- The stock `rfkill-regulatory` drop-in for `iwd` made it loop trying to set a regulatory domain,
+  and the loop was severe enough to reboot the board. The lab cards have it removed (do not add
+  it back), and carry a drop-in that relaxes `iwd`'s sandbox. Both date from the board's time on
+  the vendor's kernel. Neither the image builder nor the overlay does either yet (see "Not
+  verified").
+- A lost interface did not come back by itself. The lab card of 2026-11-20 ran a timer that
+  restarted `iwd` after three bad samples; that timer is not in the overlay the image is built
+  from. If `wlan0` disappears, restart `iwd` by hand first.
 
 ## Bluetooth
 
@@ -77,33 +80,49 @@ hci0: BCM43456 37.4MHz Raspberry Pi BT5.0 [Version: 1052.1108] build 1108
 ```
 
 `btmgmt info` then reports the adapter powered and answering over HCI. Registration alone is not
-function, which is why the selftest checks `btmgmt`, not `hci0`'s existence.
+function, which is why the lab's selftest checked `btmgmt`, not `hci0`'s existence.
 
 Pairing a device but hearing nothing is an audio-route question, not a Bluetooth one — see
 [Audio](audio.md).
 
 ## Evidence
 
-- The three files, their sizes and checksums, and the derivation of the NVRAM name: the lab
-  wireless audit (`docs/17-wireless.md`), which also records that all six `.txt` files on the card
-  are byte-identical, so the provenance of the shipped name is name-proven, not byte-proven.
-- The failed 43455 substitution: `evidence/firmware/upstream-43455-test.log`, quoted above
-  (`wlan0 present after 20s: NO`), plus the driver line and the revert's `version 7.45.96.61`.
-- Bluetooth patch selection and the two kernel log lines: `docs/17-wireless.md`; live on the card
-  as the selftest's `bt-fw` INFO row and `bt`/`bt-hci` PASS rows
-  (`evidence/boot-mainline-2026-11-20/`).
-- `iwd` sandbox drop-in and the regulatory-domain reboot loop: `docs/05-device-runtime.md`.
-- Wi-Fi pass rows: `evidence/boot-mainline-2026-11-20/` (`wlan0 present, driver=brcmfmac`,
-  gateway answering ping).
-
-Captures are held privately; the decisive lines are quoted above.
+- The three files, their sizes and checksums, and the derivation of the NVRAM name:
+  `PROVENANCE.md` and `SHA256SUMS`, kept beside the firmware files in the repository that carries
+  them (the rootfs repository today).
+- Neither file in Arch's firmware package: `linux-firmware-broadcom` 20261019-1 listed with
+  `pacman -Fl` on 2026-11-22, 119 files, no `brcmfmac43456-sdio.bin` and no `BCM4345C5.hcd`
+  (lab notes, not published).
+- The NVRAM name: all six `.txt` files that were on the lab card were byte-identical, so what
+  the measurement proves is which *name* is loaded, not which contents (lab notes, not
+  published).
+- The failed 43455 substitution: a test on the lab card on 2026-11-22 with an automatic revert.
+  The driver line quoted above, then `wlan0 present after 20s: NO`; after the revert the
+  interface returned and reported `version 7.45.96.61` (lab notes, not published).
+- Bluetooth patch selection: the two kernel log lines quoted above, and `btmgmt info` returning
+  a powered controller, on the lab card on 2026-11-22. The lab's selftest of 2026-11-20 has the
+  rows `bt` and `bt-hci` passing (lab notes, not published).
+- The regulatory-domain reboot loop and the sandbox drop-in for `iwd`: found and worked around
+  while the board ran the vendor's kernel (lab notes, not published).
+- Wi-Fi up: the lab's selftest of 2026-11-20, with `wlan0 present, driver=brcmfmac`,
+  an address assigned and the gateway answering ping. The same run shows the `iwd`-restart timer
+  enabled (lab notes, not published).
+- `iwd` and `systemd-networkd` sharing the work: `/etc/iwd/main.conf` and
+  `/etc/systemd/network/80-wlan.network` in the overlay the image is built from.
+- Bluetooth on a UART: the `uart1` node of the board device tree in the patch series, and the
+  kernel repository's `config/r01.config`, which builds `hci_uart` with the Broadcom protocol
+  and leaves `btusb` out.
 
 ## Not verified
 
 - Wi-Fi on a **released** image: the release ships no profile, and the join flow has not been
   walked through from a release card.
+- **`iwd` on an image built from the image builder and the overlay as they are.** The removal of the
+  `rfkill-regulatory` drop-in and the sandbox drop-in are state of the lab cards' root
+  filesystem. Nothing in the image builder or the overlay removes the one or installs the other,
+  and whether the kernel the image ships needs either has not been measured.
 - Bluetooth pairing, A2DP, HID and BLE. Only "the adapter answers over HCI" has been measured.
-- Roaming between access points, and behaviour after suspend — see [Suspend](suspend.md), where the
-  Wi-Fi card is the part that does not survive.
+- Roaming between access points, and behaviour after suspend beyond the one cycle on
+  [Suspend](suspend.md), where the Wi-Fi card is the part a resume hook has to re-initialise.
 - The NVRAM file's contents are those of the vendor image; no setting in it has been individually
   changed and re-measured.

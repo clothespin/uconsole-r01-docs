@@ -1,72 +1,120 @@
 # Flash the image
 
-**Audience:** user. You have a uConsole R-01, a microSD card and a card reader. You do not build
-anything.
+**Audience:** user. You have a uConsole R-01, a microSD card and a card reader.
+
+## Where to get an image
+
+**No image has been published.** There are no releases, no tags and no checksums yet.
+
+When there is one, it will be attached to a release of the image repository,
+[github.com/clothespin/uconsole-r01-image](https://github.com/clothespin/uconsole-r01-image),
+together with a `SHA256SUMS` file that names it. The builder calls its output
+`uconsole-r01-arch-<kernel version>.img` and writes that `SHA256SUMS` beside it.
+
+Until then the only way to have an image is to build one; the image repository's `README.md` is
+where to start. A build cannot yet be done from public material alone. It needs:
+
+- the kernel package, which the builder takes by checksum. It is to come from a release of the
+  kernel repository, and there is none yet;
+- the vendor boot region, which is to be committed to the image repository and is not there yet;
+- the console configuration and font files, which the builder reads from the unpublished lab
+  tree;
+- a base root filesystem, and no public one exists. The cards that have booted were built on a
+  root filesystem captured from a lab card. An image of that kind carries that card's credentials
+  and is never published.
 
 ## What you need
 
-- A microSD card large enough for the released image, plus its growth to the rest of the card on
-  first boot (the root filesystem is grown to fill the card, so a bigger card is used, not wasted).
-- A card reader on your own machine. The uConsole cannot flash itself.
+- An image, and the `SHA256SUMS` published with it.
+- A microSD card at least as large as the image. The builder's default image is 4096 MiB, which
+  is more than a card sold as "4 GB" holds.
+- A card reader on your own machine. The commands on this page are for Linux.
 - A 5 V USB-C supply for the first boot.
-- The released image file and its published `sha256`.
 
 ## What the image contains
 
-The layout is the stock ClockworkPi geometry, kept because the vendor's bootloader scans for its
-boot partition there:
+The layout is the stock ClockworkPi geometry, kept because the vendor's bootloader is built around
+it. Sectors are 512 bytes.
 
 | region | size | filesystem | role |
 |---|---|---|---|
-| raw sectors 0–8191 | 4 MiB | — | protected; the loader is read from byte 8192, so **partition 1 does not exist** |
-| bytes 8192 – 32 MiB | 28 MiB | — | vendor boot chain: boot0, OpenSBI, U-Boot (see [Licence position](../support/licence.md)) |
-| p2, `R01_EFI` | 122 MiB | vfat | marker channel the bootloader reads and writes (see [Recovery](../recovery/recovery.md)) |
-| p3, `R01_BOOT` | 489 MiB | ext4 | everything the boot chain reads: kernel, device tree, `boot.scr` |
-| p4, `R01_ROOT` | rest of the card | ext4 | the root filesystem |
+| sectors 0–8191 | 4 MiB | — | protected; **partition 1 does not exist**. The partition table is in sector 0 |
+| byte 8192 to 32 MiB (sectors 16–65535) | 33 546 240 bytes, which is 32 MiB − 8192 | — | vendor boot chain: boot0, OpenSBI, U-Boot (see [Licence position](../support/licence.md)). boot0 is read from byte 8192, so this region begins inside the protected one |
+| p2, `R01_EFI` | from sector 69632, 249856 sectors (122 MiB) | vfat | marker channel the bootloader reads and writes (see [Recovery](../recovery/recovery.md)); ships empty |
+| p3, `R01_BOOT` | from sector 319488, 1001472 sectors (489 MiB) | ext4 | everything the boot chain reads: kernel, device tree, `boot.scr` |
+| p4, `R01_ROOT` | from sector 1320960 to 1 MiB short of the end of the image | ext4 | the root filesystem |
 
 Two consequences worth knowing before you start:
 
-- **The first 32 MiB are not spare space.** Writing a partition table over them, or restoring a
-  "boot partition" backup into them, produces a board that does not enumerate its display at all.
-  Write the whole image, at offset zero, and nothing else.
-- **There is no `extlinux.conf` on p3 and there must not be.** The vendor U-Boot prefers the
-  distro-boot path when it finds one, and that path skips `boot.scr`, which is what loads the
-  kernel and the device tree.
+- **The first 32 MiB are not spare space.** They hold the boot chain the board starts from, and a
+  card with anything else there does not boot. Write the whole image, at offset zero, and nothing
+  else.
+- **There is no `extlinux.conf` on p3 and there must not be.** The vendor U-Boot looks for one
+  before it looks for `boot.scr`, and if it finds one it never runs `boot.scr`, which is what
+  loads the kernel and the device tree.
+
+## Check the download
+
+In the directory that holds the image and its `SHA256SUMS`:
+
+```sh
+sha256sum -c SHA256SUMS
+```
+
+Checksums will be published with the release. There is none to compare against today.
 
 ## Write it
 
-Write the `.img` (or the decompressed `.img.xz`) as a whole-disk image, not as a file copied onto a
-FAT partition:
+Write the image to the whole card, not to a partition, and not as a file copied onto one:
 
 ```sh
-xz -dc uconsole-r01-<release>.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress
+sudo dd if=uconsole-r01-arch-<kernel version>.img of=/dev/sdX bs=4M conv=fsync status=progress
 sync
 ```
 
-`/dev/sdX` is the card — check with `lsblk` first; the command is destructive and the wrong target
+`/dev/sdX` is the card. Check with `lsblk` first: the command is destructive and the wrong target
 is unrecoverable.
 
-## Verify the write, then verify it again on the card
-
-A finished `dd` is not a written card. Compare the card's contents against the published image:
+The image repository has a writer of its own, `scripts/write-image.sh`, which runs the same `dd`
+after checking the image against the `SHA256SUMS` beside it:
 
 ```sh
-sha256sum uconsole-r01-<release>.img
-sudo dd if=/dev/sdX bs=4M count=<image size in 4 MiB blocks> | sha256sum
+scripts/write-image.sh --target /dev/sdX --image <image> --show
+scripts/write-image.sh --target /dev/sdX --image <image> --expect-serial <serial> --yes
 ```
 
-The two hashes must match. If they do not, the card is bad or the reader is; re-flash before
-booting rather than debugging a mismatch on the device. A truncated transfer of a kernel is
-indistinguishable from a kernel that does not boot — that sentence is in this project's notes
-because it happened.
+`--show` prints what the target is and stops. A real write needs both `--yes` and
+`--expect-serial`, which takes the target's own serial (udev `ID_SERIAL_SHORT`). A name such as
+`/dev/sdX` is not an identity: in this project one passed from the card reader to another USB
+device, and that device was overwritten.
+
+## Verify the write
+
+A finished `dd` is not a written card. Read the image back off the card and compare:
+
+```sh
+IMG="uconsole-r01-arch-<kernel version>.img"
+sha256sum "$IMG"
+sudo dd if=/dev/sdX bs=4M iflag=direct,count_bytes count=$(stat -c %s "$IMG") status=none | sha256sum
+```
+
+The two hashes must match. If they do not, the card is bad or the reader is; write it again
+before booting rather than debugging a mismatch on the device. `write-image.sh` does this
+read-back itself, over the whole image, for a recorded reason: on 2026-11-24 a 40 KiB range landed
+64 KiB away from where it was written, with no I/O error, and a comparison of the first MiB
+passed.
 
 ## Before the first boot
 
-- Leave an `authorized_keys` file in the root of **p2** if you want SSH access before you have
-  typed anything. The first-boot unit installs it and deletes it. If you skip it, you set a root
-  password on the panel console instead — see [First boot](first-boot.md).
-- Leave a `r01-firstboot.conf` in the root of p2 if you want the hostname and timezone set for you.
-- Do not leave anything else on p2. It is the bootloader's marker channel.
+p2 is the small vfat partition labelled `R01_EFI`. Mount it on your machine if you want to leave
+either of these in its root:
+
+- `authorized_keys`, for SSH access with a key. The first-boot unit installs it for `root` and
+  deletes it from p2.
+- `r01-firstboot.conf`, to have the hostname and timezone set for you.
+
+[First boot](first-boot.md) has the details of both, and what logging in looks like without a
+key. Do not leave anything else on p2. It is the bootloader's marker channel.
 
 ## If it does not boot
 
@@ -75,22 +123,30 @@ bootloader's marker files on p2 do and how to replace a kernel from a card reade
 
 ## Evidence
 
-- Partition geometry and the "p1 does not exist" rule: the image contract
-  (`docs/design-image.md` §1), which cites `scripts/assemble_image.sh:10-14`.
-- `extlinux.conf` must be absent: `docs/02-boot-chain.md` (the distro-boot path skips `boot.scr`).
-- Kernel/device-tree/boot.scr placement on p3: `docs/02-boot-chain.md`, `docs/06-access.md`.
-- First-boot units and the `authorized_keys` / `r01-firstboot.conf` contract:
-  `docs/design-image.md` §4.
-- Read-back-hash rule: the image contract's "an image is declared good when" list, item 3.
-
-Capture files are held privately; the quoted lines above are from those documents, which record the
-measurements they cite.
+- Offsets, sizes, labels and the "partition 1 does not exist" rule: `parts/layout.sh` in the image
+  repository. The builder writes the partition table from it and `scripts/verify-image.sh`
+  compares a built image against it.
+- The output file name and the `SHA256SUMS` beside it: `scripts/make-image.sh`.
+- What a build needs, and where it looks for each input: `parts/inputs.sh` and the image
+  repository's `README.md`.
+- `extlinux.conf` must be absent: the header of `parts/boot.cmd`, which records the order in
+  which the vendor U-Boot looks; `parts/layout.sh` holds the rule that p3 carries the boot files
+  and nothing else.
+- Kernel, device tree and `boot.scr` on p3: `scripts/make-image.sh`, the step that fills p3.
+- The two files on p2 and what is done with them: `parts/firstboot/uconsole-firstboot.sh`.
+- The boot region as the thing the board boots from: `scripts/make-image.sh` refuses a region
+  without the boot0 header, noting that such a file "flashes fine and never boots".
+- The writer's options: the usage text of `scripts/write-image.sh`. The misplaced write and the
+  overwritten USB device, both on 2026-11-24, are recorded in the comments of that script and of
+  `scripts/lib/target-identity.sh`.
 
 ## Not verified
 
-- **No release image exists yet.** No step on this page has been walked through on a card flashed
-  from a release; the layout and the first-boot contract are those the image is being built to, and
-  the flashing procedure itself was exercised only with lab-built images.
-- The published `sha256` is a placeholder until the release artefacts are published (see `TODO.md`).
-- Writing from Windows or macOS with a graphical flasher: expected to work for a whole-disk image,
-  never tried by this project.
+- **No release image exists.** No step on this page has been walked through on a card flashed
+  from a release. The only cards that have booted were written from lab builds.
+- Whether a release will carry the image compressed is not decided. The builder writes an
+  uncompressed `.img`.
+- The `write-image.sh` lines above are taken from the script's usage text; this book holds no
+  capture of a run.
+- Writing from Windows or macOS: never tried by this project, and `write-image.sh` is
+  Linux-only.

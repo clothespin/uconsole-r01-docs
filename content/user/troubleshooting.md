@@ -2,9 +2,8 @@
 
 **Audience:** user. Something is not working and you want the shortest path to knowing why.
 
-Each entry is a symptom, the fastest check, and what it usually is. These are curated from the
-project's trap log, which keeps its numbering for ever (`docs/07-traps.md`); the number is given so a
-report can name the same thing the notes do.
+Each entry is a symptom, the fastest check, and what it usually is. They are taken from the
+project's lab notes, which are not published.
 
 ## The board looks dead
 
@@ -42,7 +41,8 @@ problem — see [the three files](wireless.md#why-the-image-carries-firmware-fil
 ## Wi-Fi: `iwd` restarts and then the board reboots in a loop
 
 **What it is:** the stock `rfkill-regulatory` drop-in makes `iwd` retry a regulatory-domain
-request indefinitely. The image removes it. Do not add it back.
+request indefinitely. The lab cards have it removed; nothing in the image builder or the overlay
+removes it yet (see [Wi-Fi and Bluetooth](wireless.md)). Do not add it back.
 
 ## Bluetooth adapter present, nothing pairs
 
@@ -108,54 +108,72 @@ DMA, not sound.
 
 **What it is:** the SDIO card does not survive suspend. A resume hook resets the controller so the
 network comes back about 13 s after resume — but it only runs when systemd performs the suspend, so
-`rtcwake -m mem` always tests the broken path (trap #125). See [Suspend](suspend.md).
+`rtcwake -m mem` always tests the broken path. See [Suspend](suspend.md).
 
 ## A program dies with `Illegal instruction` (exit 132)
 
-**What it is:** some prebuilt riscv64 binaries are compiled assuming instructions this core does not
-implement (`fence.tso` is the one this project hit; `node` dies on it). There is no local
-configuration fix: use a build compiled for this CPU, or build the program from source. If you are
-packaging, check that the package's build flags do not assume extensions the D1 lacks (`rv64imafdc`,
-no vector).
+**What it is:** a binary compiled with an instruction this core does not implement. The one this
+project hit is `fence.tso`: `node` died on it. The kernel the image ships emulates that
+instruction, and with it `node` ran on the lab card, so an `Illegal instruction` on this image is
+some other instruction. There is no local configuration fix for those: use a build compiled for
+this CPU, or build the program from source. If you are packaging, check that the package's build
+flags do not assume extensions the D1 lacks (`rv64imafdc`, no vector).
 
 ## "I removed the module, so it must be unloaded"
 
-**What it is:** there is no module tree on this image; nothing can be unloaded or reloaded (trap
-#124). Any driver change means a new kernel.
+**What it is:** the drivers for this board's own hardware (Wi-Fi, Bluetooth, the display, the
+modem's USB drivers) are built into the kernel, so they cannot be unloaded or reloaded, and
+changing one means a new kernel. The lab kernel this was found on had no module tree at all. The
+kernel package the image builder pins today does install one, for other drivers.
 
 ## Something wants telnet
 
 **What it is:** the telnet fallback no longer exists and must not come back. It existed because the
 vendor kernel could not run sshd; on this kernel SSH works. It was a cleartext, unauthenticated root
-shell on the LAN (trap #98).
+shell on the LAN. The image builder disables any telnet unit it finds in the image and stops if
+one is still enabled.
 
 ## Evidence
 
-- Stale address vs dead board, and the USB node renumbering: `docs/06-access.md`,
-  `docs/02-boot-chain.md`, and the "stale address" trap in `docs/07-traps.md`.
-- `console=ttyS0` reasoning, `extlinux.conf`, and `/chosen/bootargs`: `docs/02-boot-chain.md`.
-- `rfkill-regulatory` drop-in: `docs/05-device-runtime.md`.
-- 4G: the two USB personalities, the stop behaviour ("`stop` really does power the module off") and
-  the data path without a translator — `docs/12-4g-modem.md`, `docs/07-traps.md` #151.
-- GNSS: the 3000 s engine limit, assistance, the two-reader limit — `docs/13-gps-gnss.md`,
-  `docs/07-traps.md` #114, #144 and #154.
-- Audio levels: `evidence/battery-audio-mainline/` (`audio-mixer-initial-84.txt`,
-  `speaker-tone-84.txt`).
-- Suspend hook and `rtcwake`: `docs/14-battery-runtime.md`, `docs/07-traps.md` #125.
-- No module tree: `docs/07-traps.md` #124 ("There is no module tree: nothing can be unloaded or
-  reloaded").
-- Telnet removal as a security decision: `docs/07-traps.md` #98, `docs/06-access.md`.
-- Never assert behaviour you have not printed: `docs/07-traps.md` #1 — the rule this whole book is
-  built on.
-
-Captures are held privately; the trap texts and the measurements quoted are from the lab documents
-named above.
+- Stale address against dead board: a ping to a remembered address showed 100 % loss and no ARP
+  entry while the board was up on another address (lab notes, not published).
+- USB node renumbering: measured 2026-11-20. After a re-enumeration the console came back as
+  `ttyACM1`, and a reader hard-coded to `ttyACM0` failed with `FileNotFoundError` (lab notes, not
+  published).
+- `console=ttyS0`, `/chosen/bootargs` and `extlinux.conf`: the comments in `parts/cmdline` and
+  `parts/boot.cmd` in the image repository.
+- `rfkill-regulatory` drop-in: an endless reboot cycle while the board ran the vendor's kernel,
+  ended by removing the drop-in (lab notes, not published).
+- 4G: an acceptance run on the lab card, 2026-11-27. With the stack up the module was in
+  `1e0e:9011`, `usb0` had an IPv4 lease and a default route at metric 100, and a request forced
+  over it returned 200; after `r01-4g-off` the module was gone from USB (lab notes, not
+  published). The data path without a translator is on [Cellular data](cellular-4g.md).
+- GNSS: the 3000 s engine limit and assistance: listed on [GNSS](gnss.md). Two readers on one
+  port: with `gpsd` running, a second reader got nothing in one 5 s read and 182 sentences in
+  another 6 s read, 2026-11-27 (lab notes, not published).
+- Audio levels: the mixer as the generic initialisation left it, and a tone test that exited
+  cleanly and was silent, lab card, 2026-11-20 (lab notes, not published).
+- Suspend hook and `rtcwake`: one cycle with the hook, 2026-11-22; see [Suspend](suspend.md)
+  (lab notes, not published).
+- Built-in drivers: `config/r01.config` in the kernel repository. The lab kernel without a module
+  tree: `modprobe` and `rmmod` failed with "module not found" during a Wi-Fi recovery on
+  2026-11-22 (lab notes, not published).
+- Telnet: the comments in `parts/units.sh` and `scripts/make-image.sh` in the image repository
+  record what it was (`busybox telnetd` on port 2323, no credentials needed) and that it was
+  removed from the lab card by hand on 2026-11-21. The same two files hold the build-time check.
+- `Illegal instruction`: the first patch of the series makes the kernel emulate `fence.tso`, and
+  its text describes the fault. Before it, `node` exited 132 on the lab card with the faulting
+  address on a `fence.tso`; with it, `node -e 'console.log(6*7)'` printed 42 while the kernel
+  logged the emulation (lab notes, not published).
 
 ## Not verified
 
-- The `fence.tso` entry names the one program (`node`) that has been observed dying; **the full set
-  of affected binaries is unknown**, and no package-by-package audit exists.
-- Several entries describe the release image's intended behaviour (no profile, no telnet, no module
-  tree) that has been measured on lab images rather than on a release card.
+- Only `fence.tso` is emulated, and `node` is the one program observed dying and then running.
+  **Which other instructions prebuilt packages assume is unknown**, and no package-by-package
+  audit exists.
+- Several entries describe the release image's intended behaviour (no profile, no telnet) that has
+  been measured on lab images rather than on a release card.
+- The built-in-driver entry is read from the kernel configuration, not from an attempt to unload
+  a driver on the kernel package the image builder pins today.
 - Recovering from a wedge of the GNSS engine is measured; recovering from a wedge of the Wi-Fi
   firmware is not — that case has only ever been resolved by power cycling.

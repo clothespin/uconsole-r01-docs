@@ -50,7 +50,7 @@ At brightness 5, subtract roughly 35 %.
 
 ## The fuel gauge lies
 
-`capacity` went from **80 % to 68 %** during the six-minute sweep — about 2 %/min, which would imply
+`capacity` went from **81 % to 68 %** during the six-minute sweep — about 2 %/min, which would imply
 a 50-minute pack and flatly contradicts 340 mA. The AXP221's gauge is a coulomb counter with a fixed
 battery model, and it needs a full cycle to learn the actual pack. Until then, trust the current
 measurement and the arithmetic, not the percentage.
@@ -74,19 +74,20 @@ one boot: supply online → `Charging` at 4.1954 V; supply removed → `Discharg
 
 ## Evidence
 
-- Baseline and the whole per-state table, the delta analysis, the runtime arithmetic and the gauge
-  anomaly: `docs/14-battery-runtime.md`, from the sweep capture
-  `evidence/battery-runtime/sweep2.log` (driven by `systemd-run` /
-  `power-sweep2.sh`, one sample per second per phase, analysed by
-  `scripts/analyze-power-sweep.py`).
-- Charge/discharge transitions, voltages and currents: `evidence/battery-audio-mainline/`
-  (`battery-transition-82.txt`, `battery-latest-82.txt`, `battery-reconnected-82.txt`), summarised in
-  that directory's README.
-- 1.07 A charging and the `capacity` walk during the sweep: `docs/14-battery-runtime.md`.
-- The `uconsole-battery-log.timer` log format: `docs/14-battery-runtime.md`; it is installed and
-  disabled, like the rest of the extension units.
-
-Captures are held privately; the figures above are quoted from them.
+- Baseline and the per-state table: one sweep on the lab card on battery, 2026-11-21. Each state
+  was held while the gauge was sampled once a second, and the table is the mean of the absolute
+  current per state. The deltas and the runtime table are arithmetic on those means (lab notes,
+  not published).
+- The gauge anomaly: `capacity` read 81 % at the start of that sweep and 68 % at its end, six and
+  a half minutes later (lab notes, not published).
+- Charge and discharge transitions, with the voltages and currents quoted: a log of one boot on
+  the lab card, 2026-11-20, with the supply removed and reconnected by the operator (lab notes,
+  not published).
+- 1.07 A charging: read from the same gauge with the supply connected, 2026-11-21 (lab notes, not
+  published).
+- The battery logger and its log format: `uconsole-battery-log.timer` and the script it runs, in
+  the overlay the image is built from. It is installed and disabled; the image builder's
+  `parts/units.sh` lists it among the units that must stay off.
 
 ## Not verified
 

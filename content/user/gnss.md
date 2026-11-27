@@ -107,21 +107,25 @@ is not reporting at all and is the only state the image acts on.
 ## Evidence
 
 - The 3000 s limit: 15 of 15 sessions ended at it; 18 of 19 earlier restarts did not prevent it;
-  with the engine off across the limit the stream outlived it on 2026-11-27 at 07:17 and 08:08 UTC.
+  with the engine off across the limit the stream outlived it on 2026-11-27 at 07:17 and 08:08 UTC
+  (lab notes, not published).
 - Network assistance: with the server given as an IPv4 address the modem connects in 1.5 s and
-  the engine's search changes from blind to targeted (2026-11-26).
+  the engine's search changes from blind to targeted (2026-11-26; lab notes, not published).
 - The orbit file: the modem refuses a file whose internal week number is not the current one, and
   Qualcomm's servers serve some files with that number 1024 too low, so every file is checked by
   its header before use; loaded by QMI it was accepted and, with time and a position stated at
   30 km, gave a targeted deep search and a tracked satellite within a minute (2026-11-26/27).
   Positions stated at 130 km or more gave no benefit; one stated at 30 km but 1500 km wrong cost
-  about a minute before the engine widened its search by itself.
+  about a minute before the engine widened its search by itself (lab notes, not published).
 - Start-up with the orbit step: the unit took 1 min 49 s and the engine started 181 s after
-  `r01-4g-on` (2026-11-27).
-- The 199 of 804 figure: a seven-hour log of gpsd reports, 2026-11-26.
+  `r01-4g-on` (2026-11-27; lab notes, not published).
+- The 199 of 804 figure: a seven-hour log of gpsd reports, 2026-11-26 (lab notes, not published).
 - Bias network on the GNSS port: the 4G carrier's schematic.
 
-Lab notes: `docs/13-gps-gnss.md`. Captures are held privately; the figures quoted are from them.
+The session limit, the assistance server and the orbit file are also written up, with their
+measurements, in the header comments of the two scripts that act on them:
+`/usr/lib/uconsole-r01/4g-gps-enable.py` and `/usr/lib/uconsole-r01/4g-assist.py`, which ship in
+the image.
 
 ## Not verified
 

@@ -6,16 +6,16 @@ run one command.
 ## What is in the box
 
 A SIMCom SIM7600G-H module on the ClockworkPi carrier. It connects over USB 2.0, and it is switched
-by two GPIOs the kernel exposes as named lines on `gpiochip0`:
+by two GPIOs on `gpiochip0`, which the shipped helper drives by line number:
 
-| line | function | note |
-|---|---|---|
-| `r01-4g-power` | PWRKEY | driving it high pulls the module's key signal low |
-| `r01-4g-reset` | RESET | pulsed, not held |
+| line | pin | function | note |
+|---|---|---|---|
+| 141 | PE13 | PWRKEY | driving it high pulls the module's key signal low; it is a key, so it is pressed and released, never held |
+| 41 | PB9 | RESET | pulsed high for about 5 s |
 
-The power line's pin is multiplexed with a UART, so the helper releases it from the serial driver
-before driving the line. That is why everything here goes through the shipped scripts rather than
-raw `gpioset` calls.
+The reset line's pin is also the receive pad of a UART (`uart0`), and the kernel does not hand a
+pin to GPIO while another function owns it, so the helper unbinds that UART before it drives the
+line. That is why everything here goes through the shipped scripts rather than raw `gpioset` calls.
 
 ## Off by default
 
@@ -88,20 +88,23 @@ has the symptoms that have actually occurred.
 
 ## Evidence
 
-- GPIO lines, the UART-multiplex conflict, and the working `gpioset` recipe: lab notes on the 4G
-  module (`docs/12-4g-modem.md`).
+- GPIO lines, the UART-multiplex conflict, and the working `gpioset` recipe: decoded from the
+  vendor's pin table and the schematics, then run on the lab card, after which the module
+  enumerated on USB and answered AT commands (lab notes, not published). The line numbers, the
+  press lengths and the polarity measurement of 2026-11-22 are in the header of
+  `/usr/lib/uconsole-r01/4g-power.sh`, which ships in the image.
 - The RNDIS data path - the lease, the `/64`, route metrics, a fetch forced over `usb0` returning
-  200 for IPv4 and for IPv6: measured on every start of the stack, last on 2026-11-27.
+  200 for IPv4 and for IPv6: measured on every start of the stack, last on 2026-11-27 (lab notes,
+  not published).
 - That the board's IPv4 is not translated: the carrier-internal resolvers of the SIM's dual-stack
   connection answer through `usb0` and not through Wi-Fi, and a 1500-byte packet passes unfragmented
-  (2026-11-27).
+  (2026-11-27; lab notes, not published).
 - The QMI personality without a translator - native IPv4 and IPv6 together once the APN is named,
-  and no IPv4 without it: measured 2026-11-27 with the stack stopped.
+  and no IPv4 without it: measured 2026-11-27 with the stack stopped (lab notes, not published).
 - Start-up time: `r01-4g-on` returned after 292 s and 299 s on two starts that included the orbit
-  data step (2026-11-27); about three minutes without it.
-- "Off by default" and the unit list: the image builder's list of installed-and-disabled units.
-
-Captures are held privately; the figures quoted are from them.
+  data step (2026-11-27); about three minutes without it (lab notes, not published).
+- "Off by default" and the unit list: the image builder's list of installed-and-disabled units,
+  `parts/units.sh` in the image repository.
 
 ## Not verified
 
