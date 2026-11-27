@@ -54,7 +54,7 @@ flashing the image, the clone carries the original's host keys.
 ## What is deliberately off
 
 The 4G modem and everything GNSS-related are installed but **not enabled**, and the battery logger
-is not enabled either. Nothing touches the modem at boot, and `wwan0` and `gpsd` are absent. Turn
+is not enabled either. Nothing touches the modem at boot, and `usb0` and `gpsd` are absent. Turn
 the stack on with `r01-4g-on` (see [Cellular data](cellular-4g.md)) or by enabling
 `uconsole-4g.target`.
 

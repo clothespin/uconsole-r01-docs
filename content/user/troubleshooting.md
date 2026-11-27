@@ -50,49 +50,52 @@ request indefinitely. The image removes it. Do not add it back.
 **What it is:** if `btmgmt` answers, the adapter works and the problem is the profile, the device, or
 the audio route — see [Audio](audio.md) for "paired, no sound".
 
-## 4G: `systemctl stop uconsole-4g.target` leaves the module on
+## 4G: the module is still on after a stop
 
-**What it is:** known and recorded. The target's stop returns immediately; the power unit has
-`RemainAfterExit=yes` and no `ExecStop`, so stopping the target does not remove power. Use
-`r01-4g-off`, or `sudo r01-4g-power-cycle` for a hard cycle. Restarting
-`uconsole-4g-power.service` alone does **not** power-cycle the module either.
+**Check:** `lsusb | grep 1e0e` a minute after `r01-4g-off`.
+**What it is:** it should be gone: `r01-4g-off` and `systemctl stop uconsole-4g.target` both power
+the module down with a 4.5 s press of its power key. If it is still listed, use
+`sudo r01-4g-power-cycle`. Note that `systemctl start uconsole-4g-power` does nothing when the unit
+is already active; stop it first.
 
-## 4G: the module answers AT commands but never registers
+## 4G: `usb0` is missing, or has no address
 
-**Check:** `r01-4g-status`, then the serving-system state.
-**What it is:** registration takes roughly 30–60 s. Dialling before it completes fails with
-`QMI protocol error (14): CallFailed` and `call end reason (3): generic-no-service`. The data unit
-waits and retries; a hand-typed dial does not.
+**Check:** `r01-4g-status`, and the module's USB id in `lsusb`.
+**What it is:** the stack needs the module in its RNDIS personality, `1e0e:9011`. A new module
+arrives as `1e0e:9001`; `uconsole-4g-assist` switches it at the start of the stack, and the link
+watchdog does the same if it finds one later, so this cures itself within a minute or two. With
+`1e0e:9011` and still no lease: registration on the network takes 30-60 s, and the watchdog
+restarts the data unit once a minute until the lease is there. No SIM, or a SIM without service,
+looks the same from here.
 
-## 4G: `wwan0` transmits and never receives
+## 4G: IPv6 works and IPv4 does not
 
-**What it is:** the interface is not in raw-IP mode. `echo Y > /sys/class/net/wwan0/qmi/raw_ip`
-with the link down. `r01-4g-status` prints the current state.
-
-## 4G: IPv4 does not work, IPv6 does
-
-**What it is:** expected on an IPv6-only APN without a CLAT. Check that `clatd` is running and that
-`64:ff9b::/96` is routed at the modem. IPv4-only traffic needs the CLAT; see
-[Cellular data](cellular-4g.md#ipv4-applications-464xlat).
+**What it is:** not seen with the SIM this was tested with, where the module shares a native IPv4
+connection. It is what a SIM whose only connection is IPv6-only would look like, and this image has
+no translator for that case. See [Cellular data](cellular-4g.md).
 
 ## GNSS: no satellites
 
-**Check:** `r01-gnss-check` (about 20 s).
-**What it is:** read the verdict line. `engine on, hearing nothing` means the receiver is running and
-the sky is empty — which on this board is usually the antenna, not the software. Make sure you are
-reading the right port: NMEA is on `/dev/ttyUSB3`, **not** `ttyUSB1` as several recipes say, and it
-appears only after `AT+CGPSINFOCFG=1,255` (trap #97). See [GNSS](gnss.md).
+**Check:** `r01-gnss-status`, and `cat /run/uconsole-4g/gnss-state`.
+**What it is:** `no-sats` or `weak` means the receiver is running and hearing little, which with a
+poor antenna is the normal state indoors. Check that assistance is getting through:
+`journalctl -u uconsole-4g-gps -u uconsole-4g-assist` shows the assisted start (`AT+CGPS=1,2`) and
+any orbit-file injection. Without a SIM, and before the first fix, there is nothing to seed the
+search with and it can take a long time under open sky. See [GNSS](gnss.md).
 
-## GNSS: the engine runs but the stream has stopped for good
+## GNSS: the stream stops about 50 minutes after it started
 
-**What it is:** the engine can wedge: it answers `+CGPS: 1,1` and emits sentences once per second
-while searching for nothing. Only genuine power removal clears it — `AT+CFUN=1,1`, a reset pulse and
-a USB host reload were all tried. Use `sudo r01-4g-power-cycle`.
+**What it is:** the modem switches its GNSS engine off 3000 s after starting it, and it cannot be
+started again without a power cycle. The watcher avoids this by stopping the engine shortly before
+that moment and starting it shortly after, at the price of about 50 s without a stream. If the
+state is `no-stream` for more than a few minutes, the recovery unit power-cycles the module by
+itself; by hand it is `sudo r01-4g-power-cycle`, or `r01-4g-off` and `r01-4g-on`.
 
 ## GNSS: two programs, no data
 
-**What it is:** NMEA is not broadcast to two readers on one tty (trap #114). One process owns the
-port. Use the `r01-gnss-*` tools, which read through `gpsd` instead of opening the device.
+**What it is:** two readers on one serial port share its data unpredictably. `gpsd` owns the
+receiver's port (`/dev/sim7600/nmea`); use gpsd clients (`cgps`, `gpspipe`) rather than opening the
+port. The port is never a `ttyUSB` number: those have moved between functions more than once.
 
 ## Audio: the test "passes" and the speaker is silent
 
@@ -132,11 +135,10 @@ shell on the LAN (trap #98).
   `docs/02-boot-chain.md`, and the "stale address" trap in `docs/07-traps.md`.
 - `console=ttyS0` reasoning, `extlinux.conf`, and `/chosen/bootargs`: `docs/02-boot-chain.md`.
 - `rfkill-regulatory` drop-in: `docs/05-device-runtime.md`.
-- 4G: registration timing, raw-IP, CLAT — `docs/12-4g-modem.md`; the `RemainAfterExit`/no-`ExecStop`
-  stop behaviour is measured there ("`stop` really does power the module off" contrasts with the
-  target stop).
-- GNSS: engine wedge, port `ttyUSB3`, two-reader limit — `docs/13-gps-gnss.md`,
-  `docs/07-traps.md` #97 and #114.
+- 4G: the two USB personalities, the stop behaviour ("`stop` really does power the module off") and
+  the data path without a translator — `docs/12-4g-modem.md`, `docs/07-traps.md` #151.
+- GNSS: the 3000 s engine limit, assistance, the two-reader limit — `docs/13-gps-gnss.md`,
+  `docs/07-traps.md` #114, #144 and #154.
 - Audio levels: `evidence/battery-audio-mainline/` (`audio-mixer-initial-84.txt`,
   `speaker-tone-84.txt`).
 - Suspend hook and `rtcwake`: `docs/14-battery-runtime.md`, `docs/07-traps.md` #125.

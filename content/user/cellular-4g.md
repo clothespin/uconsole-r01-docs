@@ -1,7 +1,7 @@
 # Cellular data (4G)
 
 **Audience:** user. You want cellular data on a card with no wired network, and you are willing to
-run four commands.
+run one command.
 
 ## What is in the box
 
@@ -19,142 +19,99 @@ raw `gpioset` calls.
 
 ## Off by default
 
-The module costs about **300 mA while powered**, so nothing about it is enabled at boot:
-`uconsole-4g-power`, `uconsole-4g-data`, `clatd`, `uconsole-4g-gps`, `gpsd` and the supervision
-timers are all disabled, and `uconsole-4g.target` is not enabled either. The selftest asserts this
-(`quiescence` row) instead of trusting the build scripts.
-
-Turn it on and off with the wrappers:
+The module costs about **300 mA while powered**, so nothing about it is enabled at boot: every unit
+of the stack (`uconsole-4g-power`, `uconsole-4g-assist`, `uconsole-4g-data`, `uconsole-4g-gps`,
+`gpsd` and the supervision units) is disabled, and so is `uconsole-4g.target`, which pulls them all.
 
 ```sh
-r01-4g-on            # power the module, bring up data + CLAT + GNSS
-r01-4g-status        # units, module, wwan0, CLAT address, forced IPv4 request
+r01-4g-on            # power the module, bring up data and GNSS
+r01-4g-status        # units, module, the cellular interface, a forced IPv4 request
 r01-4g-off           # stop the stack and switch the module off
 sudo r01-4g-power-cycle   # hard power cycle: long press, then short press
 ```
 
-Measured timings on 2026-11-22: `r01-4g-on` takes **51–53 s** (3 s key press, ~10 s enumeration,
-the QMI call, then CLAT) and `r01-4g-off` takes **46 s** (the module answers the software power-off
-command with `ERROR`, so the script presses the key for 4.5 s and waits for the device to leave USB;
-the module was gone after 8 s and the unit reported `success`).
+`r01-4g-on` returns when the whole stack is up, which takes **about three minutes**, and about five
+on the occasional start that also loads satellite orbit data into the GNSS engine
+([GNSS](gnss.md)). Most of that is waiting on the module: it must not be asked to start its GNSS
+engine in its first minute, and the stack confirms the stream once the module has been up for
+150 s. Data is usually there well before the command returns.
 
-`systemctl stop uconsole-4g.target` is **not** a power-off. It returns immediately and leaves the
-module powered. Use `r01-4g-off`, or the power cycle, before putting the device away.
+`r01-4g-off`, and `systemctl stop uconsole-4g.target`, power the module down with a 4.5 s press of
+its power key.
 
-If you want it at every boot, `systemctl enable uconsole-4g.target` — nothing else needs enabling,
-because the target pulls the rest of the stack.
+If you want it at every boot, `systemctl enable uconsole-4g.target` - nothing else needs enabling.
 
-## Why this is QMI and not PPP
+## How the data path works
 
-The mobile data context on the APNs tested is **IPv6-only**: the modem returns a 16-byte IPv6
-address and no IPv4 field at all. PPP has nothing to negotiate, and it fails in a specific way —
-`AT+CGDATA="PPP",1` answers `CONNECT`, CHAP succeeds, and the modem hangs up immediately after
-pppd's first IPCP request. No chat script fixes that; the carrier's context has no IPv4 leg.
+The module runs in its **RNDIS** USB personality (USB id `1e0e:9011`). In that mode it is a small
+router on a USB cable: it makes the cellular connection itself, and presents the board with an
+Ethernet interface, `usb0`, on which it hands out an IPv4 lease and an IPv6 prefix. The board's
+side is one `systemd-networkd` file - DHCP and router advertisements on `usb0` - and nothing else.
 
-So the data path is QMI over the module's `cdc-wdm` endpoint, bringing up `wwan0` with an IPv6
-address, and IPv4 applications are served by 464XLAT (next section). The PPP packages are not
-installed.
+| | |
+|---|---|
+| IPv4 | a lease from the module (`192.168.225.x`); the module NATs it onto the carrier's IPv4 |
+| IPv6 | a global `/64` on the same interface |
+| default route | metric 100, so Wi-Fi (metric 10) is preferred while both are up |
+| APN | nothing to configure: the module finds the SIM's APN by itself |
+| inbound connections | none - the module NATs, and so does the carrier |
 
-Four details make the QMI path work, and each one cost time to find:
+A link watchdog runs once a minute while the stack is up. It restarts the data unit if the lease
+or the route goes away, and power-cycles the module if it has left USB.
 
-1. The dial must ask for IPv6: `qmicli --wds-start-network=ip-type=6`.
-2. `wwan0` must be told the link is raw-IP before it is brought up, or the interface transmits and
-   never receives: `ip link set wwan0 down; echo Y > /sys/class/net/wwan0/qmi/raw_ip`.
-3. The carrier's gateway does not answer a ping, so the default route has to be installed `onlink`.
-4. The module also sends IPv6 router advertisements. Accept them and the interface gets a second,
-   unusable address, so `accept_ra` and `autoconf` are turned off on `wwan0` before it comes up.
+### The module's two USB personalities
 
-`uconsole-4g-data.service` and `/usr/lib/uconsole-r01/4g-data.sh` implement all four; that is why
-`r01-4g-status` is the thing to run when data does not come up, rather than a hand-typed
-`qmicli` command.
+A factory-fresh SIM7600G-H comes in a different personality, `1e0e:9001`, which exposes a QMI
+modem instead of the router. The stack does not run in it. At every start `uconsole-4g-assist`
+looks at which one the module is in and switches it to `1e0e:9011` if needed (one command to the
+module, about 20 s, and the module remembers it), so a new module needs no preparation. The same
+unit takes the module through `1e0e:9001` and back, briefly, when it has orbit data to load for
+GNSS - that is the only thing the QMI side is used for.
 
-Registration is not instant: the module needs roughly 30–60 s before the network reports it as
-registered. Dialling earlier fails with `QMI protocol error (14): CallFailed` /
-`call end reason (3): generic-no-service`. The script waits for the serving-system state to say
-registered and retries the dial up to three times, which is the difference between a cold boot that
-works and one that does not.
+### Why not QMI, and why no translation layer
 
-## IPv4 applications: 464XLAT
+Earlier versions of this project dialled the module over QMI and ran a 464XLAT translator (CLAT,
+`tayga`, DNS64) to get IPv4, in the belief that the SIM's data connection was IPv6-only. It was
+not: the IPv6-only connection belongs to the profile the module's firmware carries for the
+network it registers on, and the SIM used here has an APN of its own, which is dual-stack. Named
+explicitly, that APN gives native IPv4 and IPv6 over QMI with no translation at all.
 
-The carrier runs NAT64 on `64:ff9b::/96` with a DNS64 resolver, so IPv6-capable applications work
-directly. IPv4-only applications need a CLAT: a local address, a translation in the kernel, and a
-route that sends the translated packets at the modem rather than at the Wi-Fi router.
+RNDIS is used because of the word *named*. Under QMI the image would have to be told the APN for
+each carrier; in the RNDIS personality the module works it out. Nothing is translated on the
+board in either case, and there is no PPP, no CLAT and no DNS64 in the image.
 
-The image ships `clatd` 2.1.0 plus `tayga`, configured as:
+## If it does not work
 
-| setting | value | why |
-|---|---|---|
-| `clat-dev` | `clat` | the TUN interface IPv4 applications see |
-| `clat-v4-addr` | `192.0.0.1` | the CLAT's own IPv4 address |
-| `plat-dev` | `wwan0` | the IPv6-only uplink |
-| `plat-prefix` | `64:ff9b::/96` | the carrier's NAT64 prefix |
-| `tayga-v4-addr` | `192.0.0.2` | tayga's side of the link |
-| `route-table` / `ctmark` | `49607` | **decimal**; the parser rejects hexadecimal |
-| `v4-conncheck-enable` | `0` | otherwise clatd exits whenever the LAN supplies an IPv4 default route |
-
-Two pieces are not obvious and both are required:
-
-- The CLAT address must be **local** — assigned to `wwan0`. The translation sends from it, and the
-  kernel drops a packet whose source is not a local address.
-- `64:ff9b::/96` must be routed **via the modem**. With the LAN up, its IPv6 default route wins,
-  and the LAN router has no path to the carrier's NAT64 gateway.
-
-Two helper scripts do that (`clat-setup.py` derives `<wwan0 /64 prefix>:c1a7::1`, assigns it and
-adds the prefix route; `clat-preclean.sh` removes the rule, table, nft table, TUN, prefix route and
-address on start and stop), and `clatd.service` is `PartOf=uconsole-4g-data.service` so a
-reconnect re-runs them against the new prefix.
-
-Measured on build #89, with Wi-Fi up and the CLAT forced by hand:
-
-```
-# curl -4 --interface clat https://example.com/   -> 200, ip=172.66.147.243
-# ping -4 -I clat 8.8.8.8                          -> 2/2, rtt ~42 ms
-```
-
-and with Wi-Fi down, cellular only:
-
-```
-# ip -4 route show default      -> default dev clat scope link metric 2048
-# ping -4 8.8.8.8               -> 3/3, 41-145 ms
-# curl -4 https://example.com/  -> 200
-# nft counters: ct mark 0xc1c7, 63 packets / 10653 B on clat, 56 / 18713 on wwan0
-```
-
-## DNS
-
-The carrier's advertised DNS64 resolvers never answered, so the image uses a public DNS64 pair
-(`2001:4860:4860::6464` and `…::64`) for the cellular link. While a LAN default route exists, the
-cellular interface is set `DefaultRoute=no` so the LAN's resolver keeps answering; when the LAN is
-gone, the cellular resolvers take over. Per-link DNS is configured with `resolvectl`, not in a
-global file.
+`r01-4g-status` is the first thing to run: it prints the units, the module's USB id, the lease on
+`usb0` and the result of an IPv4 request forced over that interface. [Troubleshooting](troubleshooting.md)
+has the symptoms that have actually occurred.
 
 ## Evidence
 
-- GPIO lines, the UART-multiplex conflict, and the working `gpioset` recipe:
-  `docs/12-4g-modem.md`, capture `evidence/4g-modem/vendor-order-gpioset-86.txt`.
-- Timings and wrapper behaviour: `docs/12-4g-modem.md` ("Timings measured 2026-11-22"),
-  power-off measurement "module powered down (gone from USB after 8s)".
-- The module enumerates as a SIMCom USB serial device with four `ttyUSB` ports, `ttyUSB3`
-  being the AT port; `AT+CPIN?` → `READY`,
-  `AT+CSQ` → 17, `AT+COPS?` → act 7 (LTE): `evidence/4g-modem/at-status-86.txt`.
-- IPv6-only context and the PPP failure: `docs/12-4g-modem.md` (measured 2026-11-21), the
-  `AT+CGCONTRDP` output showing an IPv6 address and no IPv4 field.
-- The four QMI details, unit names and boot retry behaviour: `docs/12-4g-modem.md`,
-  `evidence/4g-modem/boot-autostart.txt` (the failing cold boot before the retry was added).
-- CLAT configuration, verification commands and counters: `docs/12-4g-modem.md`,
-  `evidence/4g-modem/clat-89.txt`, `evidence/4g-modem/build-89.log`.
-- "Off by default" and the unit list: `docs/12-4g-modem.md`; asserted by the selftest's
-  `quiescence` row in the image contract (`docs/design-image.md` §5).
+- GPIO lines, the UART-multiplex conflict, and the working `gpioset` recipe: lab notes on the 4G
+  module (`docs/12-4g-modem.md`).
+- The RNDIS data path - the lease, the `/64`, route metrics, a fetch forced over `usb0` returning
+  200 for IPv4 and for IPv6: measured on every start of the stack, last on 2026-11-27.
+- That the board's IPv4 is not translated: the carrier-internal resolvers of the SIM's dual-stack
+  connection answer through `usb0` and not through Wi-Fi, and a 1500-byte packet passes unfragmented
+  (2026-11-27).
+- The QMI personality without a translator - native IPv4 and IPv6 together once the APN is named,
+  and no IPv4 without it: measured 2026-11-27 with the stack stopped.
+- Start-up time: `r01-4g-on` returned after 292 s and 299 s on two starts that included the orbit
+  data step (2026-11-27); about three minutes without it.
+- "Off by default" and the unit list: the image builder's list of installed-and-disabled units.
 
-Captures are held privately; the quoted lines are from the files named above.
+Captures are held privately; the figures quoted are from them.
 
 ## Not verified
 
-- **One carrier, one APN.** The IPv6-only behaviour, the NAT64 prefix and the DNS64 resolvers are
-  measured on the APNs this project had. Another carrier may hand out IPv4, in which case the CLAT
-  is unnecessary — and no other carrier has been tried.
-- Long-run stability of the QMI link and of `clatd` (hours, and across reconnects).
+- **One SIM, one carrier.** Everything here is measured with a single MVNO SIM on one network.
+  That the module finds the APN by itself is a property of its firmware, but no other SIM has been
+  tried.
+- A SIM whose only connection really is IPv6-only: untested. The module would then have no IPv4
+  to share, and this image has no translator to add one.
+- Roaming, a SIM with a PIN, and switching SIMs: untested.
+- Long-run stability of the link (days), and behaviour across loss of coverage.
 - The modem's own audio path (it has a codec and a speaker interface) is unused and unmeasured.
-- Data on a **released** image: the stack is present and disabled, as described, but the release
-  card has not been taken through `r01-4g-on`.
-- The 51–53 s and 46 s timings are single measurements on one device, with no spread recorded.
+- Data on a **released** image: the stack has only run on lab cards.
+- The 300 mA figure is a single measurement on one device.

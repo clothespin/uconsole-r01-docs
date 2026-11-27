@@ -34,7 +34,7 @@ What that says, as deltas against the 340 mA floor:
   than brightness 1. Brightness 1 is already ~348 mA, so anything above 3 roughly halves the runtime.
 - **Pegging a core** at full clock costs about **34 mA (0.13 W)** — the CPU is not the problem.
 - **Wi-Fi** costs about **16 mA (0.06 W)**.
-- **The 4G modem, with the CLAT up, is inside the 340 mA floor** and cannot be cycled off to measure
+- **The 4G modem was on for the 340 mA floor** and was not cycled off to measure
   it separately. Treat its ~300 mA while powered as coming out of the same budget when it is on.
 
 ## Runtime, from the numbers

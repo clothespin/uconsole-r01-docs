@@ -35,9 +35,8 @@ that is not present).
 | battery discharge | verified | ~340 mA idle at 3.88 V, plus the per-state sweep | true pack capacity (the gauge is uncalibrated) |
 | charging | verified | `Charging` at ~1.07 A with the supply connected | charge termination, thermal limits |
 | suspend/resume | broken | `s2idle` resumes, then the Wi-Fi card is dead on the bus | whether suspend saves any current (never measured) |
-| cellular data | verified | QMI call up, address on `wwan0`, HTTP 200 through it | other carriers, other APNs |
-| IPv4 over IPv6 (464XLAT) | verified | `curl -4 --interface clat` returns 200; kernel counters show the translation | long-run stability |
-| GNSS reception | broken | 28 minutes of satellites in a 73 246-line capture; 1–5 satellites at 26–33 dB-Hz | a reliable fix |
+| cellular data | verified | the module's own router (RNDIS): IPv4 lease and IPv6 `/64` on `usb0`, HTTP 200 over each; nothing is translated on the board | other carriers and SIMs; a SIM whose only connection is IPv6-only |
+| GNSS | partial | with assistance data the engine acquires within seconds and reports 3D fixes; the 50-minute engine limit of the modem is handled | reception with a proper antenna (on the improvised one a fix was held about a quarter of the time); time to first fix |
 | clean reboot | partial | repeated clean reboots observed on mainline | a stored boot_id pair per release |
 | watchdog | verified | systemd feeds `/dev/watchdog0`, 16 s timeout | recovery from a kernel-level hang |
 | package management | partial | pacman sync db, keyring, 204 packages | building every AUR package (some prebuilt binaries die of SIGILL) |

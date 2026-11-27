@@ -2,142 +2,138 @@
 
 **Audience:** user, and anyone deciding whether the GNSS on this board can be relied on.
 
-Short version: **the receiver, the engine and the software chain work and are instrumented; the
-antenna path does not deliver enough signal to be useful, and that is the open problem.** This page
-states the measured position rather than the intended one, because the intended one has been wrong
-before.
+Short version: **the receiver works, it is given assistance data so that it can find weak
+satellites, and the software keeps it running unattended. With the improvised antenna on the lab
+board a position fix comes and goes; a proper antenna has not been tried.** This page states the
+measured position rather than the intended one, because the intended one has been wrong before.
 
-## What is proven
+## What happens when you start it
 
-- The module's GNSS engine starts on command, and the stream can be recovered when it wedges.
-- NMEA reaches userspace and `gpsd` reads it: after a restart, `gpsd` reports
-  `{"class":"DEVICE","path":"/dev/ttyUSB3","driver":"NMEA0183","native":0}`.
-- The whole chain — engine, stream, `gpsd`, a position consumer — runs unattended, with an hourly
-  acceptance record rather than a manual test.
-
-## What is not
-
-Reception is intermittent and weak. Across a 73 246-line capture taken over about eleven hours:
-
-| measure | value |
-|---|---|
-| time in which any satellite was tracked | **28 minutes** of the whole capture |
-| best satellites in view | **5**, in the 18:09–18:32 window |
-| best C/N0 ever measured | **33 dB-Hz** (one satellite at 26 dB-Hz in a second boot window) |
-| fixes | one, reported as quality 1 with **2 satellites**, HDOP 2.1 |
-| fix availability inside the good window | **39 %** of that window |
-
-Two board reboots, two different outcomes, same configuration:
-
-| boot | capture | NMEA sentences | `GSV` (satellite) lines |
-|---|---|---|---|
-| 09:29 | 900 s | 6284 | **19** (one satellite, 26 dB-Hz) |
-| 09:49 | 1800 s | 12214 | **0** |
-
-A cold position fix needs four satellites at roughly 30 dB-Hz or better. The link is short by
-something in the range of **10–20 dB**, and no AT command, NMEA mask or receiver mode adds margin —
-all of those were tried and falsified (see the do-not-retest list in the lab notes).
-
-## The current antenna, and the arithmetic
-
-The GNSS connector is populated and its u.FL port has a bias tee; the radiator currently attached to
-it is improvised from two 5 mm conductors either side of a u.FL pigtail. At 1575.42 MHz:
-
-| antenna | length | result |
-|---|---|---|
-| quarter wave | 47.5 mm | what a working element looks like |
-| Wi-Fi antenna balanced on the pad (2026-11-21) | ~30 mm, λ/6 | 3–5 satellites, up to 27 dB-Hz, no fix |
-| two 5 mm conductors (current) | 5 mm, λ/30 | zero satellites for hours; one satellite at 26–33 dB-Hz for about a minute after each cold start |
-| nothing | — | zero satellites |
-
-A 5 mm element is a thirtieth of a wavelength; its radiation resistance is a few milliohms against a
-loss resistance that is not small, so most of what it intercepts is dissipated before it reaches the
-receiver. That is exactly the observed behaviour: a brief acquisition right after the search starts,
-then nothing.
-
-What would close the gap, in order of effort:
-
-1. **An active 25 mm ceramic patch** on the existing u.FL. The board's bias tee supplies it; LNA gain
-   15–30 dB turns the 26 dB-Hz satellite into ~46 dB-Hz. Nothing to tune, nothing to solder.
-2. A passive patch — works, gives up the LNA gain.
-3. A quarter-wave wire: 45 mm (47.5 mm minus about 5 % end effect) over a ground plane of at least
-   45 × 45 mm.
-4. A printed inverted-F: 30–35 mm total trace, 5–8 mm above ground, fed 10–15 % in from the short.
-
-A known-good reference point: a healthy patch sees 8–12 satellites at 40–45 dB-Hz indoors by a
-window.
-
-## The bias path, and how to measure it
-
-The GNSS port is DC-connected to 3.3 V through a 10 Ω resistor and a 47 nH inductor (a bias tee),
-with a 10 pF series capacitor into the module. Every one of those parts is fitted on this board
-(they print `NC` under the LTE ports, not here). So:
-
-- An **active** antenna works with no extra parts.
-- A **passive** antenna is harmless.
-- A **shorted** connector or pigtail is invisible electrically (the series capacitor blocks DC) and
-  kills the signal.
-
-This has **not** been measured with a meter yet. The five test points and their expected readings
-are recorded in the lab notes, with the decision tree that follows from them; until someone measures
-them, "the antenna is bad" and "the bias side is dead" are both open.
-
-## Using it
+GNSS is part of the 4G stack - the receiver is inside the SIM7600G-H modem - and starts with it:
 
 ```sh
-r01-gnss-check     # ~20 s: port, engine state, satellites, best C/N0, verdict
-r01-gnss-gate      # 60 s live sample through gpsd; PASS/FAIL per gate
-r01-gnss-report    # engine state, firmware, soak totals, last time anything was heard
-r01-gnss-accept    # same as the gate, recorded to /var/log/gnss-accept.log
-r01-map            # draw the last valid fix as a text map
+r01-4g-on
 ```
 
-`r01-gnss-check` on the lab card, with the engine running and the sky empty:
+1. The engine is started once the module is past its first minute (started earlier, the session
+   dies), and is told the time, which the module does not tell it by itself.
+2. It gets **assistance data**, so that it searches for the satellites that are actually overhead
+   instead of for all of them. Two kinds, described below.
+3. `gpsd` reads the receiver's stream (`/dev/sim7600/nmea`) and serves it. Use any gpsd client:
+   `cgps`, `gpspipe -w`, or a program that speaks to gpsd.
+4. A watcher keeps a one-line state in `/run/uconsole-4g/gnss-state` and deals with the two ways
+   this modem stops delivering (next section).
 
+## Two things the modem does, and what the image does about them
+
+**It switches its GNSS engine off 50 minutes after starting it** - 3000 s, to the second - and
+after that the engine cannot be started again until the module is power-cycled. Stopping and
+restarting the engine earlier does not reset that timer. What does work is having the engine
+switched off at the moment the timer runs out, so the watcher stops it 30 s before and starts it
+15 s after. **Expect about 50 seconds without a position stream every 50 minutes.**
+
+**It can go silent while claiming to be on.** If `gpsd` reports nothing for three samples in a
+row, a recovery unit checks the receiver's port and, if the engine is on and silent, power-cycles
+the module. That takes a few minutes and briefly drops cellular data as well.
+
+## Assistance: what is fetched, from whom, and how to switch it off
+
+| what | from whom | when | to switch it off |
+|---|---|---|---|
+| Satellite data and a rough position, fetched by the modem itself over its **cellular** connection (SUPL). The request tells the server which cell the modem is on | `supl.google.com` by default | at each GNSS session | `GPS_SUPL_HOST=` (empty) |
+| A file of predicted satellite orbits, valid for a week, downloaded by the board over **any** connection, Wi-Fi included. The request says nothing about where the device is | Qualcomm (`xtrapath*.izatcloud.net`, plain HTTP) | at most once a day while the stack runs; loaded into the engine at a later start | `GPS_XTRA=0` |
+| The place of the last fix, rounded to a tenth of a degree (about 10 km), kept in `/var/lib/uconsole-r01/gnss-seed`, readable by root only | stays on the device | given to the engine together with the orbit file | `GPS_SEED=0` |
+
+Settings are `NAME=value` lines in `/etc/uconsole-r01/gnss.conf` (the file does not exist until
+you create it). Nothing in this table happens while the 4G stack is off.
+
+Why two kinds: the first needs a SIM with working data. The second does not - with the orbit
+file, the time and a rough position the engine goes straight to a targeted search with no network
+at all.
+
+Loading the orbit file has a cost. This modem only accepts it in its other USB personality, so on
+a start where a newer file is waiting (at most every two days) the module is switched over, given
+the file, and switched back, and **that start takes about two minutes longer**. The engine keeps
+the orbit data when the module is powered off, but not its position: that is why a position is
+only useful at the start it is given, and why, without a SIM or with the first kind switched off,
+the image makes the detour at every start (`GPS_SEED_AT_START=auto`; `never` and `always` are the
+other choices).
+
+## What to expect
+
+Measured on the lab board, whose antenna is two short wires on a pigtail (next section):
+
+- With assistance the engine acquires satellites at 15-26 dB-Hz within seconds of starting, and
+  reports a 3D fix; the first was on 2026-11-26.
+- Over seven hours that day a fix was held in 199 of 804 samples - about a quarter of the time.
+  Those hours still included an hourly power cycle that has since been removed.
+- Without assistance the engine searched blind and, on this antenna, found nothing.
+
+A known-good reference point for a healthy antenna: 8-12 satellites at 40-45 dB-Hz indoors by a
+window. This board has never been there.
+
+## The antenna
+
+The GNSS connector is populated and its u.FL port has a bias tee; the radiator currently attached
+on the lab board is improvised from two 5 mm conductors either side of a u.FL pigtail - a thirtieth
+of a wavelength at 1575.42 MHz, where a quarter-wave element is 47.5 mm.
+
+What would improve reception, in order of effort. This is arithmetic, not measurement:
+
+1. **An active 25 mm ceramic patch** on the existing u.FL. The board's bias tee supplies it.
+2. A passive patch - gives up the amplifier gain.
+3. A quarter-wave wire: 45 mm over a ground plane of at least 45 x 45 mm.
+
+The GNSS port is DC-connected to 3.3 V through a 10 ohm resistor and a 47 nH inductor (the bias
+tee), with a 10 pF series capacitor into the module, and every one of those parts is fitted. So an
+active antenna works with no extra parts, a passive one is harmless, and a shorted connector or
+pigtail is electrically invisible and kills the signal. The bias path has not been measured with a
+meter.
+
+## Looking at it
+
+```sh
+r01-4g-status                      # the whole stack on one screen, GNSS included
+r01-gnss-status                    # what the receiver hears: satellites and signal levels
+cat /run/uconsole-4g/gnss-state    # fix | ok | weak | no-sats | no-stream, with numbers
+cgps                               # gpsd's own live view
+journalctl -u uconsole-4g-assist -u uconsole-4g-gps -u uconsole-gnss-watch
+sudo /usr/lib/uconsole-r01/4g-assist.py --status   # orbit file cached / loaded, seed kept or not
 ```
-port    /dev/ttyUSB3 (20 s)
-engine  +CGPS: 1,1 | OK
-sats    0 with signal, best C/N0 0 dB-Hz, 0 GSV lines
-verdict engine on, hearing nothing (antenna/RF or empty sky)
-```
 
-That output is the instrument that separates the two possibilities, and it is the first thing to run
-before believing anything else on this page.
-
-To start the stream by hand, after the module is powered: `AT+CGPSINFOCFG=1,255` (the mask controls
-which sentence types are emitted), and read `/dev/ttyUSB3`. **NMEA is not on `ttyUSB1`**, whatever
-the module's documentation and several recipes say.
+`weak` means satellites are tracked but below what a fix normally takes; `no-stream` means `gpsd`
+is not reporting at all and is the only state the image acts on.
 
 ## Evidence
 
-- State of the pipeline, the two-reboot table, the whole-log parse (28 minutes of satellites in
-  73 246 lines over 11 h), the per-hour sentence counts, and the `r01-gnss-check` transcript:
-  `docs/13-gps-gnss.md`, captures under `evidence/gps-sky/` (`18xx-baseline.txt`,
-  `reboot-reception-test.txt`, `after-powercycle-20min.txt`, `clean-state-300s.txt`,
-  `all-ports-60s.txt`).
-- Best-ever window figures (1905 `GSA` sentences with satellites, mean 3.2, max 5; 10 460 `GSV` C/N0
-  reports, max 33 dB-Hz; 635 fix sentences vs 978 without; last fix 18:32:17 with 7 tracked and 4
-  used, HDOP 1.3): `docs/13-gps-gnss.md`, `evidence/gps-sky/18xx-baseline.txt`.
-- Antenna length/λ table and the bias-tee parts (10 pF series, 10 Ω + 47 nH to 3.3 V, all fitted):
-  `docs/13-gps-gnss.md`, derived from `clockwork_UC_4G_Schematic.pdf`.
-- Test points TP1–TP5 and their expected readings, and the decision tree: `docs/13-gps-gnss.md`;
-  figure `docs/img/gnss-test-points.png` (to be moved into this book's assets).
-- Port `ttyUSB3` rather than `ttyUSB1`, and `AT+CGPSINFOCFG=1,255` as the start command:
-  `docs/13-gps-gnss.md`, `docs/07-traps.md` #97.
-- The do-not-retest list (engine mode, masks, `CGPSCOLD`, XTRA/AGPS, QMI position injection, module
-  clock, port filtering, EMI/desense, thermals): `docs/13-gps-gnss.md`.
-- The 39 % fix-availability figure and the HDOP: same capture, quoted above.
+- The 3000 s limit: 15 of 15 sessions ended at it; 18 of 19 earlier restarts did not prevent it;
+  with the engine off across the limit the stream outlived it on 2026-11-27 at 07:17 and 08:08 UTC.
+- Network assistance: with the server given as an IPv4 address the modem connects in 1.5 s and
+  the engine's search changes from blind to targeted (2026-11-26).
+- The orbit file: the modem refuses a file whose internal week number is not the current one, and
+  Qualcomm's servers serve some files with that number 1024 too low, so every file is checked by
+  its header before use; loaded by QMI it was accepted and, with time and a position stated at
+  30 km, gave a targeted deep search and a tracked satellite within a minute (2026-11-26/27).
+  Positions stated at 130 km or more gave no benefit; one stated at 30 km but 1500 km wrong cost
+  about a minute before the engine widened its search by itself.
+- Start-up with the orbit step: the unit took 1 min 49 s and the engine started 181 s after
+  `r01-4g-on` (2026-11-27).
+- The 199 of 804 figure: a seven-hour log of gpsd reports, 2026-11-26.
+- Bias network on the GNSS port: the 4G carrier's schematic.
 
-Captures are held privately; the decisive lines are quoted on this page.
+Lab notes: `docs/13-gps-gnss.md`. Captures are held privately; the figures quoted are from them.
 
 ## Not verified
 
-- **The bias tee has never been measured with a meter.** TP1–TP5 are named and their expected
-  voltages recorded, but no reading exists. Until then the fault could be the radiator, the
-  pigtail, or the bias side.
-- No fix has been obtained with a proper antenna. The recommendation (active patch) is arithmetic
-  from the measured C/N0, not a measurement of an active patch on this board.
-- Time to first fix, position accuracy, and cold vs warm start times: not measured, because a fix
-  has been available for one window only.
-- Behaviour indoors vs outdoors is not isolated in the captures (some windows were by a window,
-  others not).
+- **No fix has been obtained with a proper antenna.** Everything about reception here is from the
+  improvised one.
+- Time to first fix, position accuracy, and cold versus warm start times: not measured.
+- How much of the missing fix time is the antenna and how much is the 50 s gap every 50 minutes.
+- The bias tee has never been measured with a meter.
+- The orbit-file path has run on one module, with one firmware version (`LE20B04SIM7600G22`), over
+  two days. Which server carries a usable file has not been stable between servers; the image
+  tries six URLs and checks each file, but a day on which none is usable has not occurred yet.
+- A start from a module that has never had a fix, with no SIM: the image has no position to give
+  it, and the engine then searches blind until it finds satellites by itself.
+- An external USB GNSS receiver would be picked up by the same `gpsd` setup (the image names it
+  `/dev/gnss-usb`); this page reports no measurement with one.
