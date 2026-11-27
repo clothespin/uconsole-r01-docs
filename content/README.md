@@ -13,7 +13,8 @@ is the reason this book exists:
 > **Every claim about the device comes from output that was actually seen.**
 
 An evidence line says what was measured, when, and the figure that decides it. Where the fact is
-in one of the project's repositories (image, rootfs, kernel, patches), the line names the file.
+in one of the project's repositories (image, board, rootfs, kernel, patches), the line names the
+file.
 Where it rests on the project's lab notes and raw captures, it ends *(lab notes, not published)*:
 the lab notes are not part of the beta release, so there is nothing to open. Nothing here is
 asserted from memory, from a datasheet alone, or from an assumption that a datasheet implies
@@ -85,7 +86,7 @@ skeleton. `TODO.md` at the repository root records what is still missing.
 - Cellular data and GNSS: measurements of 2026-11-26 and 2026-11-27, listed on
   [Cellular data](user/cellular-4g.md) and [GNSS](user/gnss.md) (lab notes, not published).
 - The watchdog timeout the image is built with: the systemd drop-in in the overlay, which sets
-  `RuntimeWatchdogSec=300s`. The rootfs repository's `README.md` records that the running lab
+  `RuntimeWatchdogSec=300s`. The board repository's `README.md` records that the running lab
   card did not have that file on 2026-11-27.
 
 ## Not verified

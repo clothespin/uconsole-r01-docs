@@ -133,7 +133,7 @@ and neither is part of this book:
 - The region not yet committed: `.gitignore`, `LICENSE` and `README.md` of the image repository.
 - The three firmware files, their sizes, checksums and the derivation of the NVRAM file's name:
   `PROVENANCE.md` and `SHA256SUMS`, kept beside the firmware files in the repository that carries
-  them (the rootfs repository today). The same three files built into the kernel:
+  them (the board repository, `uconsole-r01-board`). The same three files built into the kernel:
   `CONFIG_EXTRA_FIRMWARE` in the kernel repository's `config/r01.config`.
 - The patch series' licence inheritance and the attribution that has to survive regeneration:
   `NOTICE-inheritance.md` in the patch repository, whose `LICENSE` is the kernel's own `COPYING`.

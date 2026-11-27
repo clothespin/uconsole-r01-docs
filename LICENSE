@@ -12,7 +12,7 @@ live. It grants nothing on its own authority.
 | `evidence/**` — transcripts and screenshots of our own runs | us | undecided, as row 1 | — |
 | `assets/images/**`, `assets/diagrams/**` | ours unless a file says otherwise | undecided, as row 1 | per file, in the page that uses it |
 | any quoted upstream text (kernel, Arch, U-Boot, firmware notes) | the source quoted | that source's licence | quoted under the quoting rules of the page, with a link to the source; no upstream text is vendored here |
-| the second shipped firmware page (edge E5) | `uconsole-r01-rootfs-arch`'s `firmware/SHA256SUMS` | n/a — a checksum, not a work | the firmware's own terms are `rootfs-arch`'s `NOTICE-firmware.md`; this repo cites it and does not restate it |
+| the second shipped firmware page (edge E5) | `uconsole-r01-board`'s `firmware/SHA256SUMS` | n/a — a checksum, not a work | the firmware's own terms are `uconsole-r01-board`'s `NOTICE-firmware.md`; this repo cites it and does not restate it |
 
 ## Standing rules for whoever adds files
 
