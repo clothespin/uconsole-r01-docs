@@ -1,96 +1,65 @@
 # GNSS
 
-**Audience:** user, and anyone deciding whether the GNSS on this board can be relied on.
+**Audience:** user; anyone who wants to know if they can rely on this board's GNSS.
 
-Short version: **the receiver works, it is given assistance data so that it can find weak
-satellites, and the software keeps it running unattended. With the improvised antenna on the lab
-board a position fix comes and goes; a proper antenna has not been tried.** This page states the
-measured position rather than the intended one, because the intended one has been wrong before.
+Summary: **It works, it's helped with data so it can find weak satellites, and it's kept running unattended. With the improvised antenna on the lab board a position fix comes and goes; a real antenna hasn't been tested.** This page gives the measured state, not the intended one, because the intended one has been wrong before.
 
-## What happens when you start it
+## Starting GNSS
 
-GNSS is part of the 4G stack - the receiver is inside the SIM7600G-H modem - and starts with it:
+GNSS is in the 4G stack (inside the SIM7600G-H modem) and starts with it:
 
 ```sh
 r01-4g-on
 ```
 
-1. The engine is started once the module is past its first minute (started earlier, the session
-   dies), and is told the time, which the module does not tell it by itself.
-2. It gets **assistance data**, so that it searches for the satellites that are actually overhead
-   instead of for all of them. Two kinds, described below.
-3. `gpsd` reads the receiver's stream (`/dev/sim7600/nmea`) and serves it. Use any gpsd client:
-   `cgps`, `gpspipe -w`, or a program that speaks to gpsd.
-4. A watcher keeps a one-line state in `/run/uconsole-4g/gnss-state` and deals with the two ways
-   this modem stops delivering (next section).
+1. Starts the GNSS engine after the module has run for a minute (it dies if started sooner) and tells it the time (the module doesn't tell it).
+2. It gets **assistance data**. Rather than looking for all the satellites in orbit, it looks for the ones that are in the sky above it. There are two kinds, described later.
+3. `gpsd` reads the GNSS stream (`/dev/sim7600/nmea`) and serves it to any program that asks (`cgps`, `gpspipe -w`, or one that talks to gpsd).
+4. A watcher stores one line of state in `/run/uconsole-4g/gnss-state` and fixes the two problems this modem has (below).
 
-## Two things the modem does, and what the image does about them
+## The two things the modem does
 
-**It switches its GNSS engine off 50 minutes after starting it** - 3000 s, to the second - and
-after that the engine cannot be started again until the module is power-cycled. Stopping and
-restarting the engine earlier does not reset that timer. What does work is having the engine
-switched off at the moment the timer runs out, so the watcher stops it 30 s before and starts it
-15 s after. **Expect about 50 seconds without a position stream every 50 minutes.**
+**After 50 minutes it turns its GNSS engine off.** Exactly 3000 s. It can't be turned back on until the module is power cycled. Turning the engine off and back on before then doesn't reset the timer. If the engine is off when the timer expires, it lasts longer than that, so the watcher turns it off 30 s before then and back on 15 s after. **Expect about 50 s without a position stream every 50 minutes.**
 
-**It can go silent while claiming to be on.** If `gpsd` reports nothing for three samples in a
-row, a recovery unit checks the receiver's port and, if the engine is on and silent, power-cycles
-the module. That takes a few minutes and briefly drops cellular data as well.
+**It can be silent while it thinks it's on.** If `gpsd` hasn't received data for 3 samples, a recovery unit looks at the GNSS receiver's port. If the engine is on and silent, it power-cycles the module. That takes a few minutes and interrupts cellular data for a moment.
 
-## Assistance: what is fetched, from whom, and how to switch it off
+## Assistance: What, from where, and how to turn it off
 
-| what | from whom | when | to switch it off |
+| What | From where | When | How to turn it off |
 |---|---|---|---|
-| Satellite data and a rough position, fetched by the modem itself over its **cellular** connection (SUPL). The request tells the server which cell the modem is on | `supl.google.com` by default | at each GNSS session | `GPS_SUPL_HOST=` (empty) |
-| A file of predicted satellite orbits, valid for a week, downloaded by the board over **any** connection, Wi-Fi included. The request says nothing about where the device is | Qualcomm (`xtrapath*.izatcloud.net`, plain HTTP) | at most once a day while the stack runs; loaded into the engine at a later start | `GPS_XTRA=0` |
-| The place of the last fix, rounded to a tenth of a degree (about 10 km), kept in `/var/lib/uconsole-r01/gnss-seed`, readable by root only | stays on the device | given to the engine together with the orbit file | `GPS_SEED=0` |
+| Satellite data + a rough position. The modem fetches these over its **cellular** connection (SUPL). The request includes the cell it's connected to. | `supl.google.com` (default) | Every GNSS session | `GPS_SUPL_HOST=` (empty) |
+| Predicted satellite orbits for the next week. The board fetches them over any connection, including Wi-Fi. The request doesn't include any location. | Qualcomm (`xtrapath*.izatcloud.net`, HTTP) | At most once per day, while the 4G stack is running. Loaded into the engine at a later start. | `GPS_XTRA=0` |
+| The last position fix, rounded to 0.1 degree (about 10km). Stored in `/var/lib/uconsole-r01/gnss-seed`, which only root can read. | Stays on the device | Given to the engine with the orbit file. | `GPS_SEED=0` |
 
-Settings are `NAME=value` lines in `/etc/uconsole-r01/gnss.conf` (the file does not exist until
-you create it). Nothing in this table happens while the 4G stack is off.
+`/etc/uconsole-r01/gnss.conf` has `NAME=value` lines (it doesn't exist until you make it). None of these things happen when the 4G stack is off.
 
-Why two kinds: the first needs a SIM with working data. The second does not - with the orbit
-file, the time and a rough position the engine goes straight to a targeted search with no network
-at all.
+The first kind of assistance requires a SIM with working data. The second kind doesn't: given the orbit file, the time and a rough position, the engine does a targeted search without any network.
 
-Loading the orbit file has a cost. This modem only accepts it in its other USB personality, so on
-a start where a newer file is waiting (at most every two days) the module is switched over, given
-the file, and switched back, and **that start takes about two minutes longer**. The engine keeps
-the orbit data when the module is powered off, but not its position: that is why a position is
-only useful at the start it is given, and why, without a SIM or with the first kind switched off,
-the image makes the detour at every start (`GPS_SEED_AT_START=auto`; `never` and `always` are the
-other choices).
+The orbit file costs extra time to start the engine. This modem will only accept it in another USB mode, so when the unit starts with a newer file it switches the module over, loads it and switches back. **That takes about 2 minutes more** (once every 2 days at most). The engine remembers the orbits but not the position when the module is powered off, so a position is only useful at the start it's given. Without a SIM, or if the first kind of assistance is disabled, the image makes this detour every start (`GPS_SEED_AT_START=auto`; you can choose `never` or `always`).
 
-## What to expect
+## What you can expect
 
-Measured on the lab board, whose antenna is two short wires on a pigtail (next section):
+Measured on the lab board, whose antenna is two short wires on a pigtail (below):
 
-- With assistance the engine acquires satellites at 15-26 dB-Hz within seconds of starting, and
-  reports a 3D fix; the first was on 2026-11-26.
-- Over seven hours that day a fix was held in 199 of 804 samples - about a quarter of the time.
-  Those hours still included an hourly power cycle that has since been removed.
-- Without assistance the engine searched blind and, on this antenna, found nothing.
+- With assistance, the engine finds satellites with 15-26 dB-Hz signal strength within seconds of starting, and says it has a 3D position fix (first one on 2026-11-26).
+- It held a position fix in 199 of 804 samples over 7 hours that day (25% of the time). (This included an hourly power cycle that has since been removed.)
+- Without assistance, the engine searched blind and found nothing (with this antenna).
 
-A known-good reference point for a healthy antenna: 8-12 satellites at 40-45 dB-Hz indoors by a
-window. This board has never been there.
+Reference point for a healthy antenna: 8-12 satellites, 40-45 dB-Hz indoors by a window. This board hasn't managed that yet.
 
 ## The antenna
 
-The GNSS connector is populated and its u.FL port has a bias tee; the radiator currently attached
-on the lab board is improvised from two 5 mm conductors either side of a u.FL pigtail - a thirtieth
-of a wavelength at 1575.42 MHz, where a quarter-wave element is 47.5 mm.
+The GNSS connector is fitted, and its u.FL port has a bias tee. The antenna I've rigged to it consists of 5 mm of conductor on each side of a u.FL pigtail. 1575.42 MHz has a wavelength of 190.3 mm; a quarter-wave element would be 47.5 mm long.
 
-What would improve reception, in order of effort. This is arithmetic, not measurement:
+Things I would try that would probably improve reception, in order of least effort. This is arithmetic, not measurement:
 
-1. **An active 25 mm ceramic patch** on the existing u.FL. The board's bias tee supplies it.
-2. A passive patch - gives up the amplifier gain.
-3. A quarter-wave wire: 45 mm over a ground plane of at least 45 x 45 mm.
+1. An active 25mm ceramic patch antenna with a u.FL connector (the board will power it).
+2. A passive patch (sacrificing the amplifier gain).
+3. A quarter-wave wire: 45 mm above a ground plane at least 45x45mm.
 
-The GNSS port is DC-connected to 3.3 V through a 10 ohm resistor and a 47 nH inductor (the bias
-tee), with a 10 pF series capacitor into the module, and every one of those parts is fitted. So an
-active antenna works with no extra parts, a passive one is harmless, and a shorted connector or
-pigtail is electrically invisible and kills the signal. The bias path has not been measured with a
-meter.
+The GNSS port is DC-connected to 3.3V via a 10 ohm resistor and a 47 nH inductor (the bias tee), with a 10 pF series capacitor into the module. All parts fitted. An active antenna will work without extra parts; a passive one won't hurt. A shorted connector or pigtail will be electrically invisible and kill the signal. I haven't measured the bias path with a meter.
 
-## Looking at it
+## Viewing
 
 ```sh
 r01-4g-status                      # the whole stack on one screen, GNSS included
@@ -101,42 +70,25 @@ journalctl -u uconsole-4g-assist -u uconsole-4g-gps -u uconsole-gnss-watch
 sudo /usr/lib/uconsole-r01/4g-assist.py --status   # orbit file cached / loaded, seed kept or not
 ```
 
-`weak` means satellites are tracked but below what a fix normally takes; `no-stream` means `gpsd`
-is not reporting at all and is the only state the image acts on.
+`weak` means it's tracking satellites but the signal is below the level it usually needs to fix. `no-stream` means `gpsd` isn't reporting anything, and it's the only state the image will take action on.
 
 ## Evidence
 
-- The 3000 s limit: 15 of 15 sessions ended at it; 18 of 19 earlier restarts did not prevent it;
-  with the engine off across the limit the stream outlived it on 2026-11-27 at 07:17 and 08:08 UTC.
-- Network assistance: with the server given as an IPv4 address the modem connects in 1.5 s and
-  the engine's search changes from blind to targeted (2026-11-26).
-- The orbit file: the modem refuses a file whose internal week number is not the current one, and
-  Qualcomm's servers serve some files with that number 1024 too low, so every file is checked by
-  its header before use; loaded by QMI it was accepted and, with time and a position stated at
-  30 km, gave a targeted deep search and a tracked satellite within a minute (2026-11-26/27).
-  Positions stated at 130 km or more gave no benefit; one stated at 30 km but 1500 km wrong cost
-  about a minute before the engine widened its search by itself.
-- Start-up with the orbit step: the unit took 1 min 49 s and the engine started 181 s after
-  `r01-4g-on` (2026-11-27).
-- The 199 of 804 figure: a seven-hour log of gpsd reports, 2026-11-26.
-- Bias network on the GNSS port: the 4G carrier's schematic.
+- The 3000s limit: 15/15 sessions ended at it; 18/19 previous restarts didn't prevent it; with the engine off across the limit the stream lasted longer than 3000s (2026-11-27 07:17 and 08:08 UTC).
+- Network assistance: with the server given as an IPv4 address the modem connects in 1.5s and the engine changes from blind to targeted search (2026-11-26).
+- Orbit file: the modem won't accept one whose internal week number isn't the current week's. Qualcomm's servers have been serving some files with that number 1024 too low, so the image checks every file by its header before using it. Loaded by QMI it was accepted, and with the time and position (30km accuracy) it did a targeted deep search and found a satellite it tracked within a minute (2026-11-26/27). No benefit from positions given with 130km or more accuracy; one given as 30km accurate but 1500km out took about a minute longer until the engine widened its search on its own.
+- Start with orbit step: unit took 1m 49s; engine started 181s after `r01-4g-on` (2026-11-27).
+- The 199/804 figure: log of gpsd reports over 7h (2026-11-26).
+- Bias network on GNSS port: 4G carrier's schematic.
 
-The session limit, the assistance server and the orbit file are also written up, with their
-measurements, in the header comments of the two scripts that act on them:
-`/usr/lib/uconsole-r01/4g-gps-enable.py` and `/usr/lib/uconsole-r01/4g-assist.py`, which ship in
-the image.
+The session limit, assistance server and orbit file are also described, with measurements, in the header comments of the scripts that use them (`/usr/lib/uconsole-r01/4g-gps-enable.py` and `/usr/lib/uconsole-r01/4g-assist.py`; both ship with the image).
 
 ## Not verified
 
-- **No fix has been obtained with a proper antenna.** Everything about reception here is from the
-  improvised one.
-- Time to first fix, position accuracy, and cold versus warm start times: not measured.
-- How much of the missing fix time is the antenna and how much is the 50 s gap every 50 minutes.
-- The bias tee has never been measured with a meter.
-- The orbit-file path has run on one module, with one firmware version (`LE20B04SIM7600G22`), over
-  two days. Which server carries a usable file has not been stable between servers; the image
-  tries six URLs and checks each file, but a day on which none is usable has not occurred yet.
-- A start from a module that has never had a fix, with no SIM: the image has no position to give
-  it, and the engine then searches blind until it finds satellites by itself.
-- An external USB GNSS receiver would be picked up by the same `gpsd` setup (the image names it
-  `/dev/gnss-usb`); this page reports no measurement with one.
+- **No fix has been obtained with a real antenna.** All reception results are with the improvised one.
+- Time to first fix, position accuracy, and times for cold and warm starts: unmeasured.
+- The relative contribution of the antenna and 50s gap every 50 minutes to the lack of fixes.
+- The bias tee hasn't been measured with a meter.
+- The orbit file path has run on one module, one firmware version (`LE20B04SIM7600G22`), over 2 days. Which server has a usable file changes between servers; the image tries 6 URLs and checks the file each time, but hasn't encountered a day when none are usable.
+- Starting from a module that has never had a fix, with no SIM. The image won't have a position to give it. The engine will search blindly until it finds satellites.
+- An external USB GNSS receiver would be found by the same `gpsd` setup (`/dev/gnss-usb` is the name the image gives it); I have no measurements with one.

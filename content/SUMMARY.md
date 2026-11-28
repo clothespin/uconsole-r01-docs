@@ -17,4 +17,4 @@
 
 # About this release
 
-- [Licence position](support/licence.md)
+- [License position](support/license.md)

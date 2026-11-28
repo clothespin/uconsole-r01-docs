@@ -1,33 +1,22 @@
 # Suspend and resume
 
-**Audience:** user. You want the device to sleep, or you have resumed it and found the network gone.
+**Audience:** user. You want the device to sleep, or you've resumed from sleep and the network doesn't work.
 
-## Status: one cycle measured working; the saving is not measured
+## One suspend cycle measured working; savings unknown
 
-Suspend here means s2idle: `/sys/power/state` advertises `freeze mem`, `mem_sleep` is `[s2idle]`,
-and there is no hibernation (no swap, no zram).
+Suspend is s2idle: `/sys/power/state` contains `freeze mem`, `mem_sleep` is `[s2idle]`, no hibernation (no swap or zram).
 
-The Wi-Fi card does not survive a suspend by itself. A resume hook re-initialises it, and with the
-hook one full cycle was measured on 2026-11-22: suspend, wake on the RTC alarm, network back
-13 seconds after resume. That is all the evidence there is: one cycle, 69 seconds asleep, on a
-pack that was charging. Whether suspending saves any energy has not been measured.
+The Wi-Fi card doesn't resume correctly on its own; a resume hook re-initializes it. With the hook I measured one suspend cycle on 2026-11-22: suspend, resume from RTC alarm, network working 13 seconds after resume. That's the extent of the evidence: one cycle, 69 seconds duration, while the pack was charging. No measurement of whether suspending saves energy.
 
-Nothing on the image starts a suspend on its own: there is no idle policy and no lid switch. To
-suspend, run `systemctl suspend`.
+Nothing in the image will suspend by itself: no idle policy, no lid switch. Use `systemctl suspend` to suspend.
 
-## Without the hook, the Wi-Fi card is dead after resume
+## Without the hook, Wi-Fi doesn't work after resume
 
-The first real test — `rtcwake -m mem -s 45` — returned 0, `/sys/power/suspend_stats/success`
-incremented to 1, the wall clock matched the 45-second alarm, and the SoC resumed with the console
-intact. And then the SDIO bus reported data errors, `wlan0` disappeared, and the board answered
-neither IPv4 nor IPv6. The only way out was a power cycle.
+First real test: `rtcwake -m mem -s 45` returned 0, `/sys/power/suspend_stats/success` incremented to 1, wall clock matched the alarm (45s), SoC resumed with console working. Then: SDIO data errors, `wlan0` disappeared, and the board didn't respond to IPv4 or IPv6. Had to power cycle.
 
-## With the hook, it comes back
+## With the hook
 
-Rebinding the SDIO functions to `brcmfmac` after resume fails with `ETIMEDOUT`: the card is no
-longer answering at the bus level. What works is resetting the **controller** and letting the bus
-re-enumerate, then asking for a lease again. That is what
-`/usr/lib/systemd/system-sleep/50-wifi-reset.sh` does. The measured run, 2026-11-22:
+Rebinding the SDIO functions to `brcmfmac` after resume fails with `ETIMEDOUT` (card no longer responding at the bus level). What works is resetting the **controller** so the bus re-enumerates, then requesting a lease again. That's what `/usr/lib/systemd/system-sleep/50-wifi-reset.sh` does. Measured on 2026-11-22:
 
 ```
 14:49:46  PM: suspend entry (s2idle)
@@ -37,45 +26,27 @@ re-enumerate, then asking for a lease again. That is what
 14:51:08  wlan0 after        <address> metric 10
 ```
 
-Thirteen seconds from resume to a usable interface, with no reboot and a successful ping. Bluetooth
-(`hci0`) survived untouched, and the RTC alarm woke the board on time.
+Thirteen seconds to working interface after resume without rebooting, successful ping. Bluetooth (`hci0`) survived untouched. RTC alarm woke the board as scheduled.
 
-## `rtcwake -m mem` never runs the hook
+## `rtcwake -m mem` doesn't use the hook
 
-`rtcwake -m mem` bypasses systemd entirely, so **no systemd sleep hook runs** — the resume hook is
-never called and the network stays dead. Testing suspend with `rtcwake -m mem` on this board will
-always show the behaviour of the previous section, however correct the hook is. Use
-`systemctl suspend` when you are testing the hook.
+`rtcwake -m mem` bypasses systemd: **no systemd sleep hook will run**. You won't get the resume hook, and your network will be dead after resume. Testing suspend with `rtcwake -m mem` will always produce the same results as the previous section, no matter how good the hook is. If you're testing the hook use `systemctl suspend`.
 
-## What is still unmeasured
+## Unmeasured
 
-**Whether s2idle saves any current.** The pack was charging during every suspend test, so the
-current reading was that of charging, not of suspend. Until someone repeats the test on battery with
-the charger disconnected, there is no evidence that suspending saves energy at all. Do not treat
-"suspend works" as "suspend is worth using".
+**Whether s2idle saves any current.** Every suspend test was done while the pack was charging, so the current reading was for charging not suspend. Until someone measures that on battery (no charger) we don't know whether suspending saves energy. Don't mistake "suspend works" for "suspend is worthwhile".
 
 ## Evidence
 
-- `/sys/power/state` and `mem_sleep` as quoted; the `rtcwake -m mem -s 45` test with its return
-  code, the `suspend_stats` counter, the SDIO data errors and the lost interface: measured on the
-  lab card, 2026-11-22.
-- The failed rebind of the SDIO functions (`ETIMEDOUT`) and the working controller reset: the
-  same day.
-- The run with the hook: the log excerpt above, from the hook's own log and the kernel journal
-  of one boot, 2026-11-22. Suspend entry 14:49:46, resume 14:50:55, `wlan0` usable 14:51:08, the
-  board answering ping with no reboot.
-- `rtcwake -m mem` skipping the hook: on the test that showed it, the journal had no
-  `Reached target Sleep` and no `Starting System Suspend`. The hook's own header comment says the
-  same.
-- Charging during the tests: the battery reported `Charging` in every one, which is why the
-  saving is unmeasured.
+- `/sys/power/state` and `mem_sleep` as above, `rtcwake -m mem -s 45` return code, `/sys/power/suspend_stats/success`, SDIO data errors and the lost interface: measured on lab card 2026-11-22.
+- Failed rebind of SDIO functions (`ETIMEDOUT`) and successful controller reset: same day.
+- Suspend cycle with hook: log excerpt (from the hook's log and kernel journal for one boot) 2026-11-22. Suspend entry 14:49:46, resume 14:50:55, `wlan0` usable 14:51:08, ping successful without reboot.
+- `rtcwake -m mem` not running the hook: the test that showed that had no `Reached target Sleep` or `Starting System Suspend` in the journal. Same thing in the comment header of the hook.
+- Charging during the tests: battery reported `Charging` every time. That's why the savings are unmeasured.
 
 ## Not verified
 
-- **Current draw while suspended.** Meaningful number missing; the one measurement that would make
-  suspend useful.
-- More than one cycle, and a suspend longer than the 69 seconds above.
-- The hook on a released image. It is part of the overlay the image is built from, but no
-  released image exists and the run above was on a lab card.
-- Suspend with the 4G module powered, and with an open SSH session (the test was detached for that
-  reason).
+- **Current while suspended.** The only measurement that would show suspend is worthwhile.
+- More than one cycle, or a suspend longer than 69s.
+- Hook on a released image: it's in the overlay the image is built from but there's no released image and the test was on a lab card.
+- Suspend with 4G module on, or an open SSH session (test was detached for that reason).
