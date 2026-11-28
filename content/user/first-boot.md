@@ -164,6 +164,14 @@ behind before time synchronisation corrected it.
   p2 worked; the 4G module was off and `uconsole-4g.target` disabled. The lab's acceptance script
   on that card: 38 rows passed, none failed, including a full 4G on/off cycle with cellular data
   and a GNSS fix (lab notes, not published).
+- The same card written again on 2026-11-28 with an image whose kernel was built by the kernel
+  repository's CI (Arch's cross compiler, GCC 16.2.1) instead of on the build host with the
+  vendor's GCC 8.1, the root filesystem otherwise the same 206 packages: the same first-boot
+  results row for row, the 16 s watchdog armed, the running kernel naming GCC 16.2.1 and its
+  `vmlinuz` byte-identical to the one in CI's package, and the acceptance script's 38 rows passed,
+  none failed. Its first reboot, recorded on the USB console, remounted `/` read-only and
+  restarted about a second into the final shutdown phase, and the next boot needed no journal
+  recovery (lab notes, not published).
 - The same image started in an emulator with its own kernel
   (QEMU's `virt` machine, the image repository's `tests/qemu-boot.py`): a login prompt 27 s after
   power-on; the first login as root was made to set a new password before anything else; four
@@ -194,13 +202,14 @@ behind before time synchronisation corrected it.
 
 ## Not verified
 
-- **One card, one board.** The image has booted on the lab board from one fresh card, then
-  rebooted four times; it has not run on any other uConsole.
+- **One board.** Two images built from the repositories have run on the lab board, both from the
+  same card written twice (Evidence); neither has run on any other uConsole.
 - **The panel of a clean card.** The board run was driven over the USB cable; nobody has logged in
   with the built-in keyboard on a card built from the repositories, or looked at its console font.
-- The first reboot of that card left its root filesystem needing journal recovery at the next
-  mount. Its journal stops 0.1 s after the reboot was requested; three later reboots, recorded on
-  the USB console, shut down cleanly in under 2 s of the final phase. Not explained.
+- The first reboot of the first of those images left its root filesystem needing journal
+  recovery at the next mount. Its journal stops 0.1 s after the reboot was requested. Four later
+  reboots recorded on the USB console were clean, among them the first reboot of the card's
+  second image, so the case is not reproduced. Not explained.
 - How an expired password behaves when a key from p2 is used for the first SSH login. Expect to
   have to log in once interactively before a key alone gets you in.
 - `uconsole-firstboot.service` applying `r01-firstboot.conf` (host name, timezone): not tried.
