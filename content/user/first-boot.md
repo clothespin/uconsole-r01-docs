@@ -15,6 +15,8 @@ The image builder installs two once-only units (`parts/firstboot/` in the Arch i
 
 Delete a marker and its unit runs again at the next boot.
 
+The root filesystem adds a third, `uconsole-pacman-keyring.service`: it makes pacman's keyring, with a master key of this card's own (the image ships none, or every card would share one). It runs in the background at the lowest priority and took about 4 minutes on the lab board, finishing well after the login prompt. pacman needs the keyring to check package signatures, so let it finish before the first `pacman -Syu`; `systemctl status uconsole-pacman-keyring` shows when it has. Switched off before then, the card starts the keyring over at the next boot.
+
 ### The two files on p2
 
 `uconsole-firstboot.service` is ordered before `sshd`. It mounts p2 on a temporary directory and looks in its root for:
@@ -49,7 +51,7 @@ A login prompt is offered in three places:
 2. **Over USB.** The board presents a serial console to a connected computer, where it appears as a `ttyACM` device, and a login runs on it. [Recovery](../recovery/recovery.md) has how to find the node.
 3. **Over SSH**, once the board is on a network.
 
-Expect to wait for the prompt: the first boot of a fresh card took 1 min 0.8 s by `systemd-analyze` (3.4 s in the kernel, 57.4 s in userspace).
+Expect to wait about a minute for the prompt: a fresh card offered a login on its USB console 61s after the console appeared (2026-11-28).
 
 ## SSH
 
@@ -108,6 +110,7 @@ Do not trust the clock until the network has answered. The SoC has a clock (`rtc
 - `uconsole-status`, its login hook, and the split between `iwd` and `systemd-networkd`: the files themselves, in the overlay the image is built from (`/usr/local/bin/uconsole-status`, `/etc/profile.d/00-uconsole-status.sh`, `/etc/iwd/main.conf`, `/etc/systemd/network/80-wlan.network`). `scripts/verify-image.sh` fails an image that lacks the status command, or that carries a stored Wi-Fi passphrase.
 - The grow unit on hardware: lab acceptance runs of 2026-11-23, before growing became opt-in, recorded the marker file and a root filesystem larger than 44 GB.
 - On the lab card: `sshd` active, the login on the USB console active, `uconsole-4g.target` disabled with no modem on USB, the status command exiting 0, no failed units. Acceptance run on the lab board, 2026-11-27: 39 rows passed, none failed.
+- The keyring in the background: a fresh card written from `nightly-20261128` (2026-11-28) offered a login 61s after its console appeared; "Startup finished" came after 4min 17s, 3min 27s of it `uconsole-pacman-keyring.service`, which was then a oneshot the boot waited for. With the unit as it is now, on the same card with its keyring removed: "Startup finished" after 52.5s (3.2s kernel, 49.3s userspace), the keyring complete 3min 53s after it started (183 keys); a run stopped after 30s left no `trustdb.gpg`, and the next start made the keyring whole.
 - Boot time of the first boot of a fresh card, written from the image built on 2026-11-28: `systemd-analyze` reported 3.4s in the kernel and 57.4s in userspace ("= 1min 759ms"). On the lab card, 2026-11-20 (not a first boot): 3.1s in the kernel and 1min 3.5s in userspace.
 - `iwd` without the drop-ins the lab cards carry (they switch off its sandboxing and were made while the board still ran the vendor's kernel; the image does not have them): with all three moved out of the way on the lab card, which runs the kernel this image ships, `iwd` restarted, the board was back on the network with an address about a second later, and `iwd` ran without a restart until they were put back (2026-11-28).
 - The clock: `rtc0` present on the lab card and equal to the wall clock after synchronisation, 2026-11-20; found eight days behind before `systemd-timesyncd` stepped it.
