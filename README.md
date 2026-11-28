@@ -14,9 +14,9 @@ each measurement and quote the decisive lines instead (see `TODO.md`).
 | path | what it is |
 |---|---|
 | `content/` | the book source: `user/`, `support/`, `recovery/`, `build/` |
-| `evidence/` | the transcripts and screenshots each claim cites, one directory per matrix-row family |
-| `assets/` | `images/`, `diagrams/` |
-| `ci/` | `build.sh`, `link-check.sh`, `claims.sh`, `versions.sh` |
+| `evidence/` | for the transcripts and screenshots claims cite; empty so far - pages describe each measurement instead (`TODO.md`) |
+| `assets/` | `images/`, `diagrams/`; empty so far |
+| `ci/` | empty: the `lint`, `build` and `prose` jobs run inline in `.github/workflows/ci.yml`, and `claims` and `versions` have no script yet |
 | the support matrix | the versioned statement of what works, against a kernel + rootfs + image tuple |
 
 ## What this repo must never contain (enforced by CI)

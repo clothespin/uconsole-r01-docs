@@ -189,8 +189,9 @@ behind before time synchronisation corrected it.
 - On the lab card: `sshd` active, the login on the USB console active, `uconsole-4g.target`
   disabled with no modem on USB, the status command exiting 0, no failed units. Acceptance run
   on the lab board, 2026-11-27: 39 rows passed, none failed.
-- Boot time: `systemd-analyze` on the lab card, 2026-11-20: 3.1 s in the kernel and 1 min 3.5 s
-  in userspace.
+- Boot time of the first boot of a fresh card, written from the image built on 2026-11-28:
+  `systemd-analyze` reported 3.4 s in the kernel and 57.4 s in userspace ("= 1min 759ms").
+  On the lab card, 2026-11-20 (not a first boot): 3.1 s in the kernel and 1 min 3.5 s in userspace.
 - `iwd` without the drop-ins the lab cards carry (they switch off its sandboxing and were made
   while the board still ran the vendor's kernel; the image does not have them): with all three
   moved out of the way on the lab card, which runs the kernel this image ships, `iwd` restarted,

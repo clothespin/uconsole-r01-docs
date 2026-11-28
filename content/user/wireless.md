@@ -62,8 +62,9 @@ Two behaviours worth knowing, both from the lab cards:
 - The stock `rfkill-regulatory` drop-in for `iwd` made it loop trying to set a regulatory domain,
   and the loop was severe enough to reboot the board. The lab cards have it removed (do not add
   it back), and carry a drop-in that relaxes `iwd`'s sandbox. Both date from the board's time on
-  the vendor's kernel. Neither the image builder nor the overlay does either yet (see "Not
-  verified").
+  the vendor's kernel. The image has neither: it runs Arch's `iwd` service as packaged, with no
+  drop-in at all, and a card written from it joined the network on the kernel the image ships
+  (2026-11-28).
 - A lost interface did not come back by itself. The lab card of 2026-11-20 ran a timer that
   restarted `iwd` after three bad samples; that timer is not in the overlay the image is built
   from. If `wlan0` disappears, restart `iwd` by hand first.
@@ -100,7 +101,9 @@ Pairing a device but hearing nothing is an audio-route question, not a Bluetooth
   a powered controller, on the lab card on 2026-11-22. The lab's selftest of 2026-11-20 has the
   rows `bt` and `bt-hci` passing.
 - The regulatory-domain reboot loop and the sandbox drop-in for `iwd`: found and worked around
-  while the board ran the vendor's kernel.
+  while the board ran the vendor's kernel. No `iwd` drop-in in the image: none in a root filesystem
+  built 2026-11-28. The card written from the image joining the network, and `iwd` on the lab card
+  without the sandbox drop-ins: [First boot](first-boot.md), "Evidence", both 2026-11-28.
 - Wi-Fi up: the lab's selftest of 2026-11-20, with `wlan0 present, driver=brcmfmac`,
   an address assigned and the gateway answering ping. The same run shows the `iwd`-restart timer
   enabled.
@@ -114,10 +117,10 @@ Pairing a device but hearing nothing is an audio-route question, not a Bluetooth
 
 - Wi-Fi on a **released** image: the release ships no profile, and the join flow has not been
   walked through from a release card.
-- **`iwd` on an image built from the image builder and the overlay as they are.** The removal of the
-  `rfkill-regulatory` drop-in and the sandbox drop-in are state of the lab cards' root
-  filesystem. Nothing in the image builder or the overlay removes the one or installs the other,
-  and whether the kernel the image ships needs either has not been measured.
+- **`iwd` over time on an image built from the repositories.** One card written from such an image
+  joined the network with Arch's `iwd` as packaged (2026-11-28), and on the lab card, which runs
+  the same kernel, `iwd` ran without its sandbox drop-ins until they were put back. A lost
+  interface coming back by itself, without the lab card's restart timer, has not been measured.
 - Bluetooth pairing, A2DP, HID and BLE. Only "the adapter answers over HCI" has been measured.
 - Roaming between access points, and behaviour after suspend beyond the one cycle on
   [Suspend](suspend.md), where the Wi-Fi card is the part a resume hook has to re-initialise.

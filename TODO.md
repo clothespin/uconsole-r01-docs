@@ -66,16 +66,19 @@ repository (`NOTICE-firmware.md`). `LICENSE` is MIT.
 
 Every page ends with its own list; the recurring ones are:
 
-- First boot: neither first-boot unit has been captured running from the current builder code;
-  expired default passwords exist in no image.
+- First boot: the opt-in grow unit has not been captured running since it became opt-in. (The
+  first-boot unit and the expired default passwords were seen on a card written from an image built
+  from the repositories, 2026-11-28.)
 - GNSS: no fix with a proper antenna; the bias tee has never been measured with a meter.
 - Battery: no full-discharge log, so `capacity` is uncalibrated and the runtime table is arithmetic.
 - Suspend: one cycle only; current draw while suspended is unmeasured; the hook is untested from
   a release.
 - Recovery: the rollback cannot run on an image built from the image builder and the overlay as
-  they are; a watchdog reset after a hang has not been measured on a card (the runtime watchdog is
-  16 s since 2026-11-28, 300 s before).
-- Wi-Fi: whether the kernel the image ships needs the `iwd` drop-ins the lab cards carry.
+  they are; a watchdog reset after a hang has not been measured on a card (the board files set 16 s
+  since 2026-11-28; their 300 s of 2026-11-24 could not be programmed).
+- Wi-Fi: joining from a card written from a release, and an interface coming back by itself
+  without the lab card's restart timer. (On the kernel the image ships, `iwd` worked without the
+  lab cards' drop-ins in both runs of 2026-11-28.)
 - Audio: headphone jack, jack detection and microphone capture are unmeasured.
 - Bluetooth: pairing and audio profiles are unmeasured.
 - Cellular: one SIM on one network; long-run stability unmeasured.

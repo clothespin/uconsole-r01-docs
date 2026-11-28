@@ -71,7 +71,8 @@ renaming the skeleton. `TODO.md` at the repository root records what is still mi
 ## Evidence
 
 - Display pipeline, keyboard and trackball devices, Wi-Fi, Bluetooth, package management and the
-  16 s watchdog: one run of the lab's selftest on the lab card, 2026-11-20, kernel 7.3.5:
+  watchdog (systemd feeding `/dev/watchdog0` with a 16 s timeout, under the lab card's settings of
+  the time): one run of the lab's selftest on the lab card, 2026-11-20, kernel 7.3.5:
   35 PASS, 0 FAIL, 3 HUMAN, 10 INFO. The three HUMAN rows are a keypress, a trackball movement
   and a lit panel, which no command can observe.
 - The panel showing the console the right way up: photographed on 2026-11-20. Sound from both
@@ -83,9 +84,10 @@ renaming the skeleton. `TODO.md` at the repository root records what is still mi
 - Cellular data and GNSS: measurements of 2026-11-26 and 2026-11-27, listed on
   [Cellular data](user/cellular-4g.md) and [GNSS](user/gnss.md).
 - The watchdog: on a card built from the repositories, 2026-11-28, systemd reported "Watchdog
-  running with a hardware timeout of 16s" and held `/dev/watchdog0`. The setting before that,
-  300 s, could not be programmed - the SoC's watchdog counts at most 16 s - and left the board
-  with no watchdog at all ("Failed to set watchdog hardware timeout to 5min: Invalid argument").
+  running with a hardware timeout of 16s" and held `/dev/watchdog0`. The board files' setting
+  before that, 300 s (from 2026-11-24), could not be programmed - the SoC's watchdog counts at most
+  16 s - and left a board running them with no watchdog at all ("Failed to set watchdog hardware
+  timeout to 5min: Invalid argument").
   The setting is `system.conf.d/10-watchdog.conf` in the board repository.
 
 ## Not verified
