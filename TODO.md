@@ -14,17 +14,15 @@ should appear here. Last brought up to date 2026-11-27.
   first-boot units exist (`parts/firstboot/` in the image repository), growing the root
   partition is opt-in, and the layout table follows `parts/layout.sh`.
 - 2026-11-27: Evidence sections no longer cite lab paths, which the reader cannot open. A line
-  says what was measured and when, and ends "(lab notes, not published)" or names a file in one
-  of the project's repositories.
+  says what was measured and when, or names a file in one of the project's repositories.
 - 2026-11-27: `suspend.md` and the status table agree (one measured cycle with the resume hook).
 - 2026-11-27: `licence.md` follows the decisions on the boot region and on MIT for the project's
   own files, each marked "decided, not done". It no longer links outside `content/`.
+- 2026-11-28: `licence.md` says what the repositories now do: the boot region is committed, every
+  repository is MIT, and the firmware ships with the vendor licence texts. `install.md` points at
+  the nightly releases.
 
 ## Placeholders (files a reader can open and find unfinished)
-
-| file | what it needs |
-|---|---|
-| `README.md` (repo root) | still describes lab captures as "held privately" |
 
 The notices that were placeholders here live with what they describe since 2026-11-28: the boot
 region's in the image repository (`NOTICE.md`, `TAKEDOWN.md`), the firmware's in the board
@@ -44,14 +42,13 @@ repository (`NOTICE-firmware.md`). `LICENSE` is MIT.
 ## Structural gaps
 
 - **`support-matrix.yaml` does not exist.** The status table in `content/README.md` is hand-written
-  from the lab measurements rather than generated, so it can drift. The design calls for a YAML
-  source of truth, a rendered page, and a `make docs-check` that fails on a row without evidence.
-- **`evidence/` is empty, and the lab notes are not part of the beta.** So no page can link to a
-  capture. Pages describe each measurement instead and mark it "(lab notes, not published)".
-  Shipping selected captures here is still open.
-- **CI jobs `build`, `claims`, `versions` and `prose` are still disabled** (`if: ${{ false }}`), so
-  nothing fails on a broken link, an unresolved claim, or a missing page today. Enabling `build`
-  needs `mdbook` in CI; `claims` needs the evidence decision above.
+  from the lab measurements rather than generated, so it can drift. The intent is a YAML source
+  of truth, a rendered page, and a `make docs-check` that fails on a row without evidence.
+- **`evidence/` is empty.** So no page can link to a capture. Pages describe each measurement
+  instead. Shipping selected captures here is still open.
+- **CI jobs `claims` and `versions` are still disabled** (`if: ${{ false }}`), so nothing fails on an
+  unresolved claim or a stale version today; `build` (mdbook) and `prose` run on every push.
+  `claims` needs the evidence decision above.
 
   **mdbook build checked locally 2026-11-27**: `mdbook v0.5.4`, `mdbook build` exits 0 and writes
   15 HTML files; every internal link and anchor in the 12 pages resolves. What is still
@@ -76,7 +73,8 @@ Every page ends with its own list; the recurring ones are:
 - Suspend: one cycle only; current draw while suspended is unmeasured; the hook is untested from
   a release.
 - Recovery: the rollback cannot run on an image built from the image builder and the overlay as
-  they are; the 300-second watchdog has not been measured on a card.
+  they are; a watchdog reset after a hang has not been measured on a card (the runtime watchdog is
+  16 s since 2026-11-28, 300 s before).
 - Wi-Fi: whether the kernel the image ships needs the `iwd` drop-ins the lab cards carry.
 - Audio: headphone jack, jack detection and microphone capture are unmeasured.
 - Bluetooth: pairing and audio profiles are unmeasured.

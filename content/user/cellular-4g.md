@@ -90,19 +90,18 @@ has the symptoms that have actually occurred.
 
 - GPIO lines, the UART-multiplex conflict, and the working `gpioset` recipe: decoded from the
   vendor's pin table and the schematics, then run on the lab card, after which the module
-  enumerated on USB and answered AT commands (lab notes, not published). The line numbers, the
-  press lengths and the polarity measurement of 2026-11-22 are in the header of
-  `/usr/lib/uconsole-r01/4g-power.sh`, which ships in the image.
+  enumerated on USB and answered AT commands. The line numbers, the press lengths and the
+  polarity measurement of 2026-11-22 are in the header of `/usr/lib/uconsole-r01/4g-power.sh`,
+  which ships in the image.
 - The RNDIS data path - the lease, the `/64`, route metrics, a fetch forced over `usb0` returning
-  200 for IPv4 and for IPv6: measured on every start of the stack, last on 2026-11-27 (lab notes,
-  not published).
+  200 for IPv4 and for IPv6: measured on every start of the stack, last on 2026-11-27.
 - That the board's IPv4 is not translated: the carrier-internal resolvers of the SIM's dual-stack
   connection answer through `usb0` and not through Wi-Fi, and a 1500-byte packet passes unfragmented
-  (2026-11-27; lab notes, not published).
+  (2026-11-27).
 - The QMI personality without a translator - native IPv4 and IPv6 together once the APN is named,
-  and no IPv4 without it: measured 2026-11-27 with the stack stopped (lab notes, not published).
+  and no IPv4 without it: measured 2026-11-27 with the stack stopped.
 - Start-up time: `r01-4g-on` returned after 292 s and 299 s on two starts that included the orbit
-  data step (2026-11-27); about three minutes without it (lab notes, not published).
+  data step (2026-11-27); about three minutes without it.
 - "Off by default" and the unit list: the image builder's list of installed-and-disabled units,
   `parts/units.sh` in the image repository.
 

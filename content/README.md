@@ -14,11 +14,9 @@ is the reason this book exists:
 
 An evidence line says what was measured, when, and the figure that decides it. Where the fact is
 in one of the project's repositories (image, board, rootfs, kernel, patches), the line names the
-file.
-Where it rests on the project's lab notes and raw captures, it ends *(lab notes, not published)*:
-the lab notes are not part of the beta release, so there is nothing to open. Nothing here is
-asserted from memory, from a datasheet alone, or from an assumption that a datasheet implies
-behaviour.
+file. Where it rests on a measurement in the project's lab, the line describes that measurement,
+and there is no file to open. Nothing here is asserted from memory, from a datasheet alone, or
+from an assumption that a datasheet implies behaviour.
 
 **No image has been released**: there are no releases, no tags and no checksums yet. Pages say so
 where it matters.
@@ -66,31 +64,29 @@ that is not present).
 The source is mdBook, with the pages under `content/` (`book.toml` sets `src = "content"` and
 `create-missing = false`, so a page listed in `SUMMARY.md` that does not exist fails the build).
 The page tree keeps the repository layout this repo was created with — `content/user/`,
-`content/support/`, `content/recovery/`, `content/build/` — and the design's flat page tree
-(`install/`, `hardware/`, `reference/`) is mapped onto it page by page rather than by renaming the
-skeleton. `TODO.md` at the repository root records what is still missing.
+`content/support/`, `content/recovery/`, `content/build/` — and the flat page tree first planned
+for the book (`install/`, `hardware/`, `reference/`) is mapped onto it page by page rather than by
+renaming the skeleton. `TODO.md` at the repository root records what is still missing.
 
 ## Evidence
 
 - Display pipeline, keyboard and trackball devices, Wi-Fi, Bluetooth, package management and the
   16 s watchdog: one run of the lab's selftest on the lab card, 2026-11-20, kernel 7.3.5:
   35 PASS, 0 FAIL, 3 HUMAN, 10 INFO. The three HUMAN rows are a keypress, a trackball movement
-  and a lit panel, which no command can observe (lab notes, not published).
+  and a lit panel, which no command can observe.
 - The panel showing the console the right way up: photographed on 2026-11-20. Sound from both
-  built-in speakers: heard by the operator the same day (lab notes, not published).
+  built-in speakers: heard by the operator the same day.
 - Battery discharge and charging: a per-state current sweep on battery, 2026-11-21, one sample
-  per second, and a charge/discharge transition logged within one boot, 2026-11-20 (lab notes,
-  not published). [Battery](user/battery.md) has the figures.
-- Suspend: one cycle with the resume hook, 2026-11-22 (lab notes, not published).
-  [Suspend](user/suspend.md) quotes the log.
+  per second, and a charge/discharge transition logged within one boot, 2026-11-20.
+  [Battery](user/battery.md) has the figures.
+- Suspend: one cycle with the resume hook, 2026-11-22. [Suspend](user/suspend.md) quotes the log.
 - Cellular data and GNSS: measurements of 2026-11-26 and 2026-11-27, listed on
-  [Cellular data](user/cellular-4g.md) and [GNSS](user/gnss.md) (lab notes, not published).
+  [Cellular data](user/cellular-4g.md) and [GNSS](user/gnss.md).
 - The watchdog: on a card built from the repositories, 2026-11-28, systemd reported "Watchdog
   running with a hardware timeout of 16s" and held `/dev/watchdog0`. The setting before that,
   300 s, could not be programmed - the SoC's watchdog counts at most 16 s - and left the board
   with no watchdog at all ("Failed to set watchdog hardware timeout to 5min: Invalid argument").
-  The setting is `system.conf.d/10-watchdog.conf` in the board repository (lab notes, not
-  published, for the measurements).
+  The setting is `system.conf.d/10-watchdog.conf` in the board repository.
 
 ## Not verified
 

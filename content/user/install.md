@@ -4,23 +4,18 @@
 
 ## Where to get an image
 
-**No image has been published.** There are no releases, no tags and no checksums yet.
+Every night a new image is built from every repository's main and that day's Arch RISC-V
+packages, checked, and published as the newest release of `uconsole-r01-rootfs-arch`:
 
-When there is one, it will be attached to a release of the image repository,
-[github.com/clothespin/uconsole-r01-image](https://github.com/clothespin/uconsole-r01-image),
-together with a `SHA256SUMS` file that names it. The builder calls its output
-`uconsole-r01-arch-<kernel version>.img` and writes that `SHA256SUMS` beside it.
+**[github.com/clothespin/uconsole-r01-rootfs-arch/releases/latest](https://github.com/clothespin/uconsole-r01-rootfs-arch/releases/latest)**
 
-Until then the only way to have an image is to build one; the image repository's `README.md` is
-where to start. A build cannot yet be done from public material alone. It needs:
+Download two files from it: `uconsole-r01-arch.img.xz`, the image, and `SHA256SUMS`. The release
+notes give the kernel, the package count, the commits it was built from and what was checked. Only
+the newest three nightlies are kept.
 
-- the kernel package, which the builder takes by checksum. It is to come from a release of the
-  kernel repository, and there is none yet;
-- the vendor boot region, which is to be committed to the image repository and is not there yet;
-- a root filesystem, which `uconsole-r01-rootfs-arch` builds from the Arch RISC-V base and the
-  board files of `uconsole-r01-board`. It was first built on 2026-11-28; neither repository is
-  public yet. (The cards that booted before that were built on a root filesystem captured from a
-  lab card. An image of that kind carries that card's credentials and is never published.)
+To build one yourself instead, start at the image repository's `README.md`: the kernel package
+comes from `uconsole-r01-kernel-arch`, the root filesystem from `uconsole-r01-rootfs-arch`, the
+board files from `uconsole-r01-board`, and the vendor boot region is in the image repository.
 
 ## What you need
 
@@ -57,17 +52,23 @@ Two consequences worth knowing before you start:
 In the directory that holds the image and its `SHA256SUMS`:
 
 ```sh
-sha256sum -c SHA256SUMS
+sha256sum -c SHA256SUMS --ignore-missing
 ```
 
-Checksums will be published with the release. There is none to compare against today.
+`SHA256SUMS` names every file of the release and the uncompressed image as well;
+`--ignore-missing` checks the ones you have. Then decompress it, keeping the download:
+
+```sh
+xz -dk uconsole-r01-arch.img.xz
+sha256sum -c SHA256SUMS --ignore-missing     # now checks uconsole-r01-arch.img too
+```
 
 ## Write it
 
 Write the image to the whole card, not to a partition, and not as a file copied onto one:
 
 ```sh
-sudo dd if=uconsole-r01-arch-<kernel version>.img of=/dev/sdX bs=4M conv=fsync status=progress
+sudo dd if=uconsole-r01-arch.img of=/dev/sdX bs=4M conv=fsync status=progress
 sync
 ```
 
@@ -94,7 +95,7 @@ a copy of it in its last sector, far past the end of the image.
 A finished `dd` is not a written card. Read the image back off the card and compare:
 
 ```sh
-IMG="uconsole-r01-arch-<kernel version>.img"
+IMG="uconsole-r01-arch.img"
 sha256sum "$IMG"
 sudo blockdev --flushbufs /dev/sdX
 sudo head -c "$(stat -c %s "$IMG")" /dev/sdX | sha256sum
@@ -129,7 +130,8 @@ bootloader's marker files on p2 do and how to replace a kernel from a card reade
 - Offsets, sizes, labels and the "partition 1 does not exist" rule: `parts/layout.sh` in the image
   repository. The builder writes the partition table from it and `scripts/verify-image.sh`
   compares a built image against it.
-- The output file name and the `SHA256SUMS` beside it: `scripts/make-image.sh`.
+- The output file name and the `SHA256SUMS` beside it: `scripts/make-image.sh`. The release's
+  files, names and notes: `.github/workflows/nightly.yml` in `uconsole-r01-rootfs-arch`.
 - What a build needs, and where it looks for each input: `parts/inputs.sh` and the image
   repository's `README.md`; for the root filesystem, `provision/inputs.conf` in
   `uconsole-r01-rootfs-arch`.
@@ -146,11 +148,11 @@ bootloader's marker files on p2 do and how to replace a kernel from a card reade
 
 ## Not verified
 
-- **No release image exists.** No step on this page has been walked through on a card flashed
-  from a release. The only cards that have booted were written from lab builds; the first image
-  built from the repositories (2026-11-28) has booted on the lab board from one card.
-- Whether a release will carry the image compressed is not decided. The builder writes an
-  uncompressed `.img`.
+- **A nightly image is checked in QEMU, not on a uConsole.** No step on this page has been walked
+  through with a card written from a release. Images built from the repositories booted on the lab
+  board on 2026-11-28, written by `write-image.sh` from a local build.
+- Raspberry Pi Imager and balenaEtcher take an `.img.xz` as it is; this project has not tried
+  either.
 - `write-image.sh` has written one card from the repositories' image (2026-11-28): identity by
   the reader's serial, the old partition table cleared, the whole 4 GiB read back equal. It took
   14 minutes 27 s on that card, which writes at about 2-3 MB/s; a faster card is faster.

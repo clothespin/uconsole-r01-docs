@@ -1,9 +1,9 @@
-# mdBook source config — see README.md "Open disagreement: book engine" for why mdBook and why
-# `src = "content"` (design-repos.md §4.5 names content/; mdBook's default is src/).
+# mdBook source config — see README.md "Book engine" for why mdBook and why `src = "content"`
+# (the repository layout names content/; mdBook's default is src/).
 #
-# The `build` CI job (§5.2) must run this in strict mode: create-missing = false means a page listed
+# The `build` CI job must run this in strict mode: create-missing = false means a page listed
 # in content/SUMMARY.md that does not exist fails the build, which is the "broken internal link or
-# missing page" assertion the design asks for.
+# missing page" assertion the job is there to make.
 
 [book]
 title = "uConsole R-01"

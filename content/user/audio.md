@@ -66,16 +66,15 @@ verified by an operator observation, not by a log line.
 - The two GPIOs: the `codec` node of the board device tree (patch 0018 of the series), which
   names PE1 and PB2, read against ClockworkPi's mainboard v3.14 schematic.
 - Both speakers audible, and the mixer state at that moment: `speaker-test -t sine -c 2 -l 1` on
-  the lab card, 2026-11-20, with the operator listening and the mixer captured in the same run
-  (lab notes, not published).
+  the lab card, 2026-11-20, with the operator listening and the mixer captured in the same run.
 - The silent scripted tests at −24 dB / −20.88 dB with successful `aplay` exits: a scripted tone
   test on the lab card the same day, which the operator could not hear, with a snapshot of the
   analog path during playback. The same test under the vendor's kernel, and a replay of it, were
-  silent too, until the levels were raised in `alsamixer` (lab notes, not published).
+  silent too, until the levels were raised in `alsamixer`.
 - PCM, DMA and clock figures, and `hw:Codec,0` in the card list: a playback test of two seconds
-  of stereo at each rate, same day (lab notes, not published).
+  of stereo at each rate, same day.
 - The initial quiet values, and the restore through `alsactl` without a reboot: mixer dumps
-  before and after, same day (lab notes, not published).
+  before and after, same day.
 
 ## Not verified
 

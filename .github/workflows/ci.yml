@@ -1,9 +1,8 @@
 name: ci
 
-# docs/design-repos.md §5.2 (jobs), §5.7 (permissions). `lint`, `build` and `prose` have bodies.
-# `claims` and `versions` are present but disabled with `if: ${{ false }}` - a job with no body must
-# not report green, because a green run means the job's stated assertion and nothing more
-# (§5.1 rule 2, §5.6).
+# `lint`, `build` and `prose` have bodies. `claims` and `versions` are present but disabled with
+# `if: ${{ false }}` - a job with no body must not report green, because a green run means the
+# job's stated assertion and nothing more.
 
 on:
   pull_request:
@@ -18,19 +17,18 @@ permissions:
 
 jobs:
   lint:
-    # §2.6 says the forbidden-path lint is identical in all five repos; §5.2's docs table does not
-    # list it. R0 implemented it here because §2.6 is the rule that says "all five", and a repo whose
+    # The forbidden-path lint is identical in all five repos, so it runs here too: a repo whose
     # forbidden set is unchecked is the one that regrows a vendor artefact.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Forbidden tracked paths (§2.6)
+      - name: Forbidden tracked paths
         run: |
           set -eu
           pattern='(^|/)(pkg|ref|harvest)/|vmlinuz-stock|uc_board\.dtb|backup\.bin|grub\.cfg|extlinux\.conf|Image-5\.4|linux-5\.4|\.ko$|(^|/)lib/modules/|ML-TRIED|ML-OK'
           hits=$(git ls-files | grep -E "$pattern" || true)
           if [ -n "$hits" ]; then
-            echo "::error::forbidden tracked paths (design-repos.md §2.6):"
+            echo "::error::forbidden tracked paths:"
             echo "$hits"
             exit 1
           fi
@@ -60,33 +58,33 @@ jobs:
           echo "ok: $(find "$RUNNER_TEMP/book" -name '*.html' | wc -l) pages built"
 
   claims:
-    # TODO(R5 follow-up): every support-matrix row must carry an `evidence:` target, and every such
-    # target must exist in evidence/ or be a URL that answers 200 (allowlisted, 1 retry). PLAN §5.4:
-    # a published doc may only cite an artefact this repo ships. Blocked on two decisions R5 did not
-    # take: there is no matrix YAML (the table in content/README.md is hand-written) and evidence/ is
-    # empty, because whether the lab captures publish is still open (docs/design-docs.md §4.6).
+    # TODO: every support-matrix row must carry an `evidence:` target, and every such target must
+    # exist in evidence/ or be a URL that answers 200 (allowlisted, 1 retry). The rule: a published
+    # doc may only cite an artefact this repo ships. Blocked on two decisions not yet taken: there
+    # is no matrix YAML (the table in content/README.md is hand-written) and evidence/ is empty,
+    # because whether the lab captures publish is still open.
     if: ${{ false }}
     needs: lint
     runs-on: ubuntu-latest
     steps:
-      - run: echo 'not implemented (R5)'
+      - run: echo 'not implemented'
 
   versions:
-    # TODO(R5 follow-up): parse the tuple from the matrix header and `git ls-remote` each named tag in the
-    # corresponding repo (edge E4); fail when a cited tag does not exist. Needs remotes, which R0
-    # deliberately does not create.
+    # TODO: parse the tuple from the matrix header and `git ls-remote` each named tag in the
+    # corresponding repo; fail when a cited tag does not exist. Needs the repositories to tag their
+    # releases, which they do not yet.
     if: ${{ false }}
     needs: lint
     runs-on: ubuntu-latest
     steps:
-      - run: echo 'not implemented (R5)'
+      - run: echo 'not implemented'
 
   prose:
     # The shapes a published page must not carry: a path into the unpublished lab tree, an
     # address on the author's LAN, a MAC address.  Kept apart from `lint` because it is a rule
     # about what the prose says, not about which files the tree holds.  (The other half of the
-    # design's rule - "must have" or "should work" without an evidence line - needs a judgement a
-    # grep cannot make, and is not attempted.)
+    # rule - "must have" or "should work" without an evidence line - needs a judgement a grep
+    # cannot make, and is not attempted.)
     needs: lint
     runs-on: ubuntu-latest
     steps:

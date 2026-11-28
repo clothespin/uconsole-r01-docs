@@ -38,15 +38,25 @@ paths inside the vendor region.
 Three Broadcom/Cypress files must ship for Wi-Fi and Bluetooth to work at all
 ([why](../user/wireless.md#why-the-image-carries-firmware-files)):
 
-| file | size | provenance |
-|---|---|---|
-| `brcmfmac43456-sdio.bin` | 585 884 B | read out of the vendor's image, `uConsole_R01_v1.3b.img` |
-| `BCM4345C5.hcd` | 55 676 B | the patch file the kernel actually loads (patch version 1052.1108); not the 50 981-byte copy that came out of the vendor image, which nothing loads |
-| `brcmfmac43456-sdio.clockwork,r-01-uconsole.txt` | 2 099 B | vendor image bytes, under the only name this board's device tree can produce |
+| file | size | provenance | licence text shipped with it |
+|---|---|---|---|
+| `brcmfmac43456-sdio.bin` | 585 884 B | ClockworkPi's own build, read out of its image `uConsole_R01_v1.3b.img`; not in linux-firmware or in any other repository compared | `LICENCE.broadcom_bcm43xx` |
+| `BCM4345C5.hcd` | 55 676 B | byte-identical to Raspberry Pi's (`RPi-Distro/bluez-firmware`); the patch the kernel loads (version 1052.1108), not the 50 981-byte copy in the vendor image, which nothing loads | `LICENCE.cypress` |
+| `brcmfmac43456-sdio.clockwork,r-01-uconsole.txt` | 2 099 B | vendor image bytes, under the only name this board's device tree can produce | none: its source states none |
 
-No licence file, terms statement or redistribution permission accompanies them anywhere in the tree,
-and **none is asserted here**. They are redistributed as the bytes that make the radio work, with
-their provenance and checksums recorded beside them so their origin is verifiable.
+The texts travel with the files, as distributions that ship this chip's firmware do: Raspberry Pi
+and Debian ship this exact `.hcd` with `LICENCE.cypress`; linux-firmware ships Broadcom's brcmfmac
+firmware under `LICENCE.broadcom_bcm43xx`, and NetBSD ships that text beside its own 43456 image.
+Raspberry Pi labels its own builds of the 43456 Wi-Fi firmware with Synaptics' terms; ours is not one
+of them. Both texts are verbatim from linux-firmware. The board files install them, with a
+`WHENCE`, in `/usr/share/licenses/uconsole-r01-board/`; the kernel package, which builds the same
+three files into the kernel together with the wireless regulatory database (`regulatory.db`, ISC),
+installs them in `/usr/share/licenses/linux-uconsole-r01/`. Beyond shipping those texts, nothing
+here asserts a licence over the three files.
+
+The kernel's own help text for building firmware into the kernel (`CONFIG_EXTRA_FIRMWARE`) warns
+that distributing a kernel image with non-GPL firmware built in may violate the GPL. The three files
+are built in so that Wi-Fi and Bluetooth find them before the root filesystem is mounted.
 
 ## Our own work
 
@@ -64,9 +74,9 @@ their provenance and checksums recorded beside them so their origin is verifiabl
 1. Kernel sources and patches are GPL-2.0. Redistributing a kernel built from them means shipping
    the full corresponding source and the configuration, as this project does.
 2. Third-party patch headers stay intact.
-3. The vendor boot region and the firmware blobs carry no licence claim from us. Anyone
-   redistributing an image built from this tree takes that decision themselves — this page is a
-   statement of facts, not a permission.
+3. The vendor boot region carries no licence claim from us, and the firmware files carry only the
+   vendor texts shipped with them. Anyone redistributing an image built from this tree takes that
+   decision themselves — this page is a statement of facts, not a permission.
 4. If a rights-holder objects, the takedown procedure below is the whole procedure.
 
 ## Takedown
@@ -107,8 +117,10 @@ Steps:
 
 - The image repository's `NOTICE.md`: the boot region - provenance, checksums, contents, and what
   is not claimed - and whose terms each part of an image carries. Its `TAKEDOWN.md`: the removal.
-- The board repository's `NOTICE.md` and `NOTICE-firmware.md`: the firmware files and the console
-  font, with their provenance and checksums.
+- The board repository's `NOTICE.md`, `NOTICE-firmware.md` and `firmware/PROVENANCE.md`: the firmware
+  files and the console font, with their provenance, checksums, licence texts and removal.
+- The kernel repository's `NOTICE.md` and `packaging/firmware/WHENCE`: what the kernel embeds and
+  under which texts.
 
 ## Evidence
 
@@ -117,8 +129,10 @@ Steps:
   and that it holds no device-unique data: the image repository's `NOTICE.md`.
 - The region's length and `sha256` as the builder pins them, and the checks on a supplied
   region: `parts/inputs.sh` and `scripts/make-image.sh` in the image repository.
-- The three firmware files, their sizes, checksums and the derivation of the NVRAM file's name:
-  `NOTICE-firmware.md` and `firmware/SHA256SUMS` in the board repository. The same three files built
+- The three firmware files, their sizes, checksums, where each came from (git blobs compared with
+  linux-firmware, Raspberry Pi's, armbian's and LibreELEC's repositories on 2026-11-28) and the
+  derivation of the NVRAM file's name: `firmware/PROVENANCE.md` and `firmware/SHA256SUMS` in the
+  board repository. The same three files built
   into the kernel: `CONFIG_EXTRA_FIRMWARE` in the kernel repository's `config/r01.config`.
 - The patch series' licence inheritance and the attribution that has to survive regeneration:
   `NOTICE-inheritance.md` in the patch repository, whose `LICENSE` is the kernel's own `COPYING`.
@@ -129,7 +143,5 @@ Steps:
   opinion.
 - This page prints no checksum. The boot region's is pinned in the image repository and the
   firmware files' are recorded beside them.
-- The provenance record says which `BCM4345C5.hcd` the kernel loads and that it is not the copy
-  found in the vendor image. It does not say where the shipped file was obtained.
 - Whether the vendor region's provenance can be established beyond "a vendor image" is open: the
   inspection identifies what the bytes are, not who owns them.

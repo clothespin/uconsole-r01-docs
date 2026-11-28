@@ -90,22 +90,20 @@ Pairing a device but hearing nothing is an audio-route question, not a Bluetooth
 - The three files, their sizes and checksums, and the derivation of the NVRAM name:
   `NOTICE-firmware.md` and `firmware/SHA256SUMS` in the board repository, `uconsole-r01-board`.
 - Neither file in Arch's firmware package: `linux-firmware-broadcom` 20261019-1 listed with
-  `pacman -Fl` on 2026-11-22, 119 files, no `brcmfmac43456-sdio.bin` and no `BCM4345C5.hcd`
-  (lab notes, not published).
+  `pacman -Fl` on 2026-11-22, 119 files, no `brcmfmac43456-sdio.bin` and no `BCM4345C5.hcd`.
 - The NVRAM name: all six `.txt` files that were on the lab card were byte-identical, so what
-  the measurement proves is which *name* is loaded, not which contents (lab notes, not
-  published).
+  the measurement proves is which *name* is loaded, not which contents.
 - The failed 43455 substitution: a test on the lab card on 2026-11-22 with an automatic revert.
   The driver line quoted above, then `wlan0 present after 20s: NO`; after the revert the
-  interface returned and reported `version 7.45.96.61` (lab notes, not published).
+  interface returned and reported `version 7.45.96.61`.
 - Bluetooth patch selection: the two kernel log lines quoted above, and `btmgmt info` returning
   a powered controller, on the lab card on 2026-11-22. The lab's selftest of 2026-11-20 has the
-  rows `bt` and `bt-hci` passing (lab notes, not published).
+  rows `bt` and `bt-hci` passing.
 - The regulatory-domain reboot loop and the sandbox drop-in for `iwd`: found and worked around
-  while the board ran the vendor's kernel (lab notes, not published).
+  while the board ran the vendor's kernel.
 - Wi-Fi up: the lab's selftest of 2026-11-20, with `wlan0 present, driver=brcmfmac`,
   an address assigned and the gateway answering ping. The same run shows the `iwd`-restart timer
-  enabled (lab notes, not published).
+  enabled.
 - `iwd` and `systemd-networkd` sharing the work: `/etc/iwd/main.conf` and
   `/etc/systemd/network/80-wlan.network` in the overlay the image is built from.
 - Bluetooth on a UART: the `uart1` node of the board device tree in the patch series, and the

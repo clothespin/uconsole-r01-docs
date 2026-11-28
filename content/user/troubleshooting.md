@@ -3,7 +3,7 @@
 **Audience:** user. Something is not working and you want the shortest path to knowing why.
 
 Each entry is a symptom, the fastest check, and what it usually is. They are taken from the
-project's lab notes, which are not published.
+project's lab work.
 
 ## The board looks dead
 
@@ -136,35 +136,33 @@ one is still enabled.
 ## Evidence
 
 - Stale address against dead board: a ping to a remembered address showed 100 % loss and no ARP
-  entry while the board was up on another address (lab notes, not published).
+  entry while the board was up on another address.
 - USB node renumbering: measured 2026-11-20. After a re-enumeration the console came back as
-  `ttyACM1`, and a reader hard-coded to `ttyACM0` failed with `FileNotFoundError` (lab notes, not
-  published).
+  `ttyACM1`, and a reader hard-coded to `ttyACM0` failed with `FileNotFoundError`.
 - `console=ttyS0`, `/chosen/bootargs` and `extlinux.conf`: the comments in `parts/cmdline` and
   `parts/boot.cmd` in the image repository.
 - `rfkill-regulatory` drop-in: an endless reboot cycle while the board ran the vendor's kernel,
-  ended by removing the drop-in (lab notes, not published).
+  ended by removing the drop-in.
 - 4G: an acceptance run on the lab card, 2026-11-27. With the stack up the module was in
   `1e0e:9011`, `usb0` had an IPv4 lease and a default route at metric 100, and a request forced
-  over it returned 200; after `r01-4g-off` the module was gone from USB (lab notes, not
-  published). The data path without a translator is on [Cellular data](cellular-4g.md).
+  over it returned 200; after `r01-4g-off` the module was gone from USB. The data path without
+  a translator is on [Cellular data](cellular-4g.md).
 - GNSS: the 3000 s engine limit and assistance: listed on [GNSS](gnss.md). Two readers on one
   port: with `gpsd` running, a second reader got nothing in one 5 s read and 182 sentences in
-  another 6 s read, 2026-11-27 (lab notes, not published).
+  another 6 s read, 2026-11-27.
 - Audio levels: the mixer as the generic initialisation left it, and a tone test that exited
-  cleanly and was silent, lab card, 2026-11-20 (lab notes, not published).
-- Suspend hook and `rtcwake`: one cycle with the hook, 2026-11-22; see [Suspend](suspend.md)
-  (lab notes, not published).
+  cleanly and was silent, lab card, 2026-11-20.
+- Suspend hook and `rtcwake`: one cycle with the hook, 2026-11-22; see [Suspend](suspend.md).
 - Built-in drivers: `config/r01.config` in the kernel repository. The lab kernel without a module
   tree: `modprobe` and `rmmod` failed with "module not found" during a Wi-Fi recovery on
-  2026-11-22 (lab notes, not published).
+  2026-11-22.
 - Telnet: the comments in `parts/units.sh` and `scripts/make-image.sh` in the image repository
   record what it was (`busybox telnetd` on port 2323, no credentials needed) and that it was
   removed from the lab card by hand on 2026-11-21. The same two files hold the build-time check.
 - `Illegal instruction`: the first patch of the series makes the kernel emulate `fence.tso`, and
   its text describes the fault. Before it, `node` exited 132 on the lab card with the faulting
   address on a `fence.tso`; with it, `node -e 'console.log(6*7)'` printed 42 while the kernel
-  logged the emulation (lab notes, not published).
+  logged the emulation.
 
 ## Not verified
 

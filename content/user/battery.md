@@ -76,15 +76,12 @@ one boot: supply online → `Charging` at 4.1954 V; supply removed → `Discharg
 
 - Baseline and the per-state table: one sweep on the lab card on battery, 2026-11-21. Each state
   was held while the gauge was sampled once a second, and the table is the mean of the absolute
-  current per state. The deltas and the runtime table are arithmetic on those means (lab notes,
-  not published).
+  current per state. The deltas and the runtime table are arithmetic on those means.
 - The gauge anomaly: `capacity` read 81 % at the start of that sweep and 68 % at its end, six and
-  a half minutes later (lab notes, not published).
+  a half minutes later.
 - Charge and discharge transitions, with the voltages and currents quoted: a log of one boot on
-  the lab card, 2026-11-20, with the supply removed and reconnected by the operator (lab notes,
-  not published).
-- 1.07 A charging: read from the same gauge with the supply connected, 2026-11-21 (lab notes, not
-  published).
+  the lab card, 2026-11-20, with the supply removed and reconnected by the operator.
+- 1.07 A charging: read from the same gauge with the supply connected, 2026-11-21.
 - The battery logger and its log format: `uconsole-battery-log.timer` and the script it runs, in
   the overlay the image is built from. It is installed and disabled; the image builder's
   `parts/units.sh` lists it among the units that must stay off.

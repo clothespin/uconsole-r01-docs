@@ -58,17 +58,17 @@ the charger disconnected, there is no evidence that suspending saves energy at a
 
 - `/sys/power/state` and `mem_sleep` as quoted; the `rtcwake -m mem -s 45` test with its return
   code, the `suspend_stats` counter, the SDIO data errors and the lost interface: measured on the
-  lab card, 2026-11-22 (lab notes, not published).
-- The failed rebind of the SDIO functions (`ETIMEDOUT`) and the working controller reset: same
-  day (lab notes, not published).
+  lab card, 2026-11-22.
+- The failed rebind of the SDIO functions (`ETIMEDOUT`) and the working controller reset: the
+  same day.
 - The run with the hook: the log excerpt above, from the hook's own log and the kernel journal
   of one boot, 2026-11-22. Suspend entry 14:49:46, resume 14:50:55, `wlan0` usable 14:51:08, the
-  board answering ping with no reboot (lab notes, not published).
+  board answering ping with no reboot.
 - `rtcwake -m mem` skipping the hook: on the test that showed it, the journal had no
-  `Reached target Sleep` and no `Starting System Suspend` (lab notes, not published). The hook's
-  own header comment says the same.
+  `Reached target Sleep` and no `Starting System Suspend`. The hook's own header comment says the
+  same.
 - Charging during the tests: the battery reported `Charging` in every one, which is why the
-  saving is unmeasured (lab notes, not published).
+  saving is unmeasured.
 
 ## Not verified
 

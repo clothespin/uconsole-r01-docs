@@ -2,9 +2,9 @@
 
 **Audience:** user. You have flashed the card, you have not booted it yet.
 
-No image has been published ([Flash the image](install.md)). One was first built from the
-project's repositories on 2026-11-28 and has run on the lab board, from a fresh card. This page
-says what that image does, and what of it has been seen on the board.
+Images are published as nightly releases ([Flash the image](install.md)). One built from the
+project's repositories ran on the lab board on 2026-11-28, from a fresh card. This page says what
+such an image does, and what of it has been seen on the board.
 
 ## What runs once
 
@@ -163,7 +163,7 @@ behind before time synchronisation corrected it.
   with a Wi-Fi profile placed on the card it joined the network, and SSH as root with the key from
   p2 worked; the 4G module was off and `uconsole-4g.target` disabled. The lab's acceptance script
   on that card: 38 rows passed, none failed, including a full 4G on/off cycle with cellular data
-  and a GNSS fix (lab notes, not published).
+  and a GNSS fix.
 - The same card written again on 2026-11-28 with an image whose kernel was built by the kernel
   repository's CI (Arch's cross compiler, GCC 16.2.1) instead of on the build host with the
   vendor's GCC 8.1, the root filesystem otherwise the same 206 packages: the same first-boot
@@ -171,7 +171,7 @@ behind before time synchronisation corrected it.
   `vmlinuz` byte-identical to the one in CI's package, and the acceptance script's 38 rows passed,
   none failed. Its first reboot, recorded on the USB console, remounted `/` read-only and
   restarted about a second into the final shutdown phase, and the next boot needed no journal
-  recovery (lab notes, not published).
+  recovery.
 - The same image started in an emulator with its own kernel
   (QEMU's `virt` machine, the image repository's `tests/qemu-boot.py`): a login prompt 27 s after
   power-on; the first login as root was made to set a new password before anything else; four
@@ -185,20 +185,19 @@ behind before time synchronisation corrected it.
   `/etc/systemd/network/80-wlan.network`). `scripts/verify-image.sh` fails an image that lacks
   the status command, or that carries a stored Wi-Fi passphrase.
 - The grow unit on hardware: lab acceptance runs of 2026-11-23, before growing became opt-in,
-  recorded the marker file and a root filesystem larger than 44 GB (lab notes, not published).
+  recorded the marker file and a root filesystem larger than 44 GB.
 - On the lab card: `sshd` active, the login on the USB console active, `uconsole-4g.target`
   disabled with no modem on USB, the status command exiting 0, no failed units. Acceptance run
-  of 2026-11-27, 39 rows passed and none failed (lab notes, not published).
+  on the lab board, 2026-11-27: 39 rows passed, none failed.
 - Boot time: `systemd-analyze` on the lab card, 2026-11-20: 3.1 s in the kernel and 1 min 3.5 s
-  in userspace (lab notes, not published).
+  in userspace.
 - `iwd` without the drop-ins the lab cards carry (they switch off its sandboxing and were made
   while the board still ran the vendor's kernel; the image does not have them): with all three
   moved out of the way on the lab card, which runs the kernel this image ships, `iwd` restarted,
   the board was back on the network with an address about a second later, and `iwd` ran without
-  a restart until they were put back (2026-11-28; lab notes, not published).
+  a restart until they were put back (2026-11-28).
 - The clock: `rtc0` present on the lab card and equal to the wall clock after synchronisation,
-  2026-11-20; found eight days behind before `systemd-timesyncd` stepped it (lab notes, not
-  published).
+  2026-11-20; found eight days behind before `systemd-timesyncd` stepped it.
 
 ## Not verified
 

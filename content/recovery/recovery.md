@@ -113,26 +113,24 @@ rather than the watchdog.
   `parts/boot.cmd` in the image repository.
 - The whole contract, with the one-retry branch: measured on a lab card on 2026-11-20 with the
   lab's hook script. The lab's selftest of that day reports the known-good marker present and no
-  rollback pending (lab notes, not published).
+  rollback pending.
 - Markers are presence-only because the bootloader's FAT timestamps are fake, and the
-  "source write-protected" failure of `mount -o rw` on a mounted p2: both observed on lab cards
-  (lab notes, not published).
+  "source write-protected" failure of `mount -o rw` on a mounted p2: both observed on lab cards.
 - No initramfs: the comments in `parts/cmdline`, and `parts/boot.cmd`, which boots the kernel
   with no ramdisk. The single `/etc/fstab` entry: the `fstab` in the overlay the image is built
   from. The first-boot unit's own mount of p2: `parts/firstboot/uconsole-firstboot.sh`.
 - p2 built empty, and the kernel, device tree and `boot.scr` on p3: `scripts/make-image.sh`.
 - USB console node renumbering: measured 2026-11-20. After a re-enumeration the console came back
-  as `ttyACM1`, and a reader hard-coded to `ttyACM0` failed with `FileNotFoundError` (lab notes,
-  not published).
+  as `ttyACM1`, and a reader hard-coded to `ttyACM0` failed with `FileNotFoundError`.
 - "A stale address looks exactly like a dead board": a ping to a remembered address showed
   100 % loss and no ARP entry while the board was up on another address. It was misread as a
-  dead board more than once (lab notes, not published).
+  dead board more than once.
 - The 16 s watchdog on a card built from the repositories, 2026-11-28: "Watchdog running with a
   hardware timeout of 16s", `/dev/watchdog0` held by PID 1, after boot and after `daemon-reexec`;
   three reboots recorded on the USB console, each finishing its final phase in under 2 s. With
   the earlier 300 s: "Failed to set watchdog hardware timeout to 5min: Invalid argument", and no
-  process holding the device (lab notes, not published). The two hangs of 2026-11-23 and
-  2026-11-24: the comments in `system.conf.d/10-watchdog.conf` in the board repository.
+  process holding the device. The two hangs of 2026-11-23 and 2026-11-24: the comments in
+  `system.conf.d/10-watchdog.conf` in the board repository.
 
 ## Not verified
 
