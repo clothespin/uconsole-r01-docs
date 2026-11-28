@@ -17,9 +17,9 @@ The image contains the vendor's boot chain, bytes 8192 to 32 MiB, copied byte-fo
 
 **Claim: none.** We don't have the vendor's OpenSBI patches or U-Boot config, so a corresponding-source offer could not be honored, and none is made. The image does not assert a license for these bytes, or make a compliance claim for the OpenSBI or U-Boot builds in them.
 
-The region is committed to the image repository (`vendor/boot-region.bin.xz`) and described in its `NOTICE.md`.
+The region is committed to the Arch image repository (`vendor/boot-region.bin.xz`) and described in its `NOTICE.md`.
 
-The builder also takes a region you provide (`--bootloader <file>`), and uses it only if its length, `sha256` and boot0 header match what the repository pins; otherwise it stops. That's the path for anyone who would rather cut the region out of their own vendor image (the image repository's `scripts/extract_bootloader.sh` does it; run on the vendor's `uConsole_R01_v1.3b.img` it produces the same region), and the path if the file is ever removed (see the takedown procedure below).
+The builder also takes a region you provide (`--bootloader <file>`), and uses it only if its length, `sha256` and boot0 header match what the repository pins; otherwise it stops. That's the path for anyone who would rather cut the region out of their own vendor image (the Arch image repository's `scripts/extract_bootloader.sh` does it; run on the vendor's `uConsole_R01_v1.3b.img` it produces the same region), and the path if the file is ever removed (see the takedown procedure below).
 
 There's no device-unique data in the image: no MAC addresses, keys, e-mail addresses, hostnames or paths (in the vendor region).
 
@@ -54,7 +54,7 @@ The kernel's help text for building firmware into the kernel (`CONFIG_EXTRA_FIRM
 
 The accepted position for this material: *someone emails, we delete the file.* It's documented so it's one commit not an afternoon.
 
-The image repository's `TAKEDOWN.md` is the procedure for the boot region. A rights holder reaches the project through the repositories' issues.
+The Arch image repository's `TAKEDOWN.md` is the procedure for the boot region. A rights holder reaches the project through the repositories' issues.
 
 Scope: remove only what was named.
 
@@ -87,5 +87,5 @@ Scope: remove only what was named.
 ## Not verified
 
 - **No lawyer has reviewed this position.** It's a statement of facts + procedure, not a legal opinion.
-- This page prints no checksum (boot region's is pinned in the image repository, firmware files' are recorded beside them).
+- This page prints no checksum (boot region's is pinned in the Arch image repository, firmware files' are recorded beside them).
 - Vendor region provenance beyond "a vendor image": open (inspection identifies what the bytes are, not who owns them).

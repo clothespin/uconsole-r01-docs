@@ -6,7 +6,7 @@ All placeholders and gaps still visible to a reader (anything the reader can see
 
 - Pages in `content/` (each with `## Evidence` and `## Not verified`): install, first boot, Wi-Fi/Bluetooth, cellular data, GNSS, audio, battery, suspend, recovery, troubleshooting, license position; front page with status table; `SUMMARY.md`.
 - 2026-11-27: cellular data and GNSS describe the stack that ships (RNDIS, assistance data, modem's session limit), not the QMI + 464XLAT stack that was removed.
-- 2026-11-27: `install.md` and `first-boot.md` describe the image builder's code. The first-boot units exist (`parts/firstboot/` in the image repository), growing the root partition is opt-in, layout table follows `parts/layout.sh`.
+- 2026-11-27: `install.md` and `first-boot.md` describe the image builder's code. The first-boot units exist (`parts/firstboot/` in the Arch image repository), growing the root partition is opt-in, layout table follows `parts/layout.sh`.
 - 2026-11-27: Evidence sections don't cite lab paths, which the reader can't open. A line says what was measured and when, or names a file in the project's repositories.
 - 2026-11-27: `suspend.md` and the status table match (one measured cycle with the resume hook).
 - 2026-11-27: `license.md` reflects the boot region decision and MIT for the project's own files (each "decided, not done"). No links outside `content/`.

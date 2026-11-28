@@ -65,7 +65,7 @@ RNDIS is used because of the word *named*. Under QMI the image would have to be 
 - That the board's IPv4 is not translated: the carrier-internal resolvers of the SIM's dual-stack connection answer through `usb0` and not through Wi-Fi, and a 1500-byte packet passes unfragmented (2026-11-27).
 - The QMI personality without a translator - native IPv4 and IPv6 together once the APN is named, and no IPv4 without it: measured 2026-11-27 with the stack stopped.
 - Start-up time: `r01-4g-on` returned after 292 s and 299 s on two starts that included the orbit data step (2026-11-27); about three minutes without it.
-- "Off by default" and the unit list: the image builder's list of installed-and-disabled units, `parts/units.sh` in the image repository.
+- "Off by default" and the unit list: the image builder's list of installed-and-disabled units, `parts/units.sh` in the Arch image repository.
 
 ## Not verified
 

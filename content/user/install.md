@@ -8,9 +8,9 @@ New images are built every night from the `main` branches of every repo and the 
 
 **[github.com/clothespin/uconsole-r01-rootfs-arch/releases/latest](https://github.com/clothespin/uconsole-r01-rootfs-arch/releases/latest)**
 
-Download `uconsole-r01-arch.img.xz` (the image) and `SHA256SUMS` (verification data). The release notes give the kernel package version, the package count, the `verify-image.sh` and QEMU boot results, and the commits of `uconsole-r01-rootfs-arch`, `uconsole-r01-kernel-arch`, `uconsole-r01-patches`, `uconsole-r01-board` and `uconsole-r01-image` it was built from. Only the newest three nightlies are published.
+Download `uconsole-r01-arch.img.xz` (the image) and `SHA256SUMS` (verification data). The release notes give the kernel package version, the package count, the `verify-image.sh` and QEMU boot results, and the commits of `uconsole-r01-rootfs-arch`, `uconsole-r01-kernel-arch`, `uconsole-r01-patches`, `uconsole-r01-board` and `uconsole-r01-image-arch` it was built from. Only the newest three nightlies are published.
 
-If you want to build the image yourself, read the image repo's `README.md`. The kernel package is built from `uconsole-r01-kernel-arch`, the root filesystem is built from `uconsole-r01-rootfs-arch`, the board files from `uconsole-r01-board`, and the vendor boot region comes from the image repo.
+If you want to build the image yourself, read the Arch image repo's `README.md`. The kernel package is built from `uconsole-r01-kernel-arch`, the root filesystem is built from `uconsole-r01-rootfs-arch`, the board files from `uconsole-r01-board`, and the vendor boot region comes from the Arch image repo.
 
 ## What you need
 
@@ -62,7 +62,7 @@ sync
 
 `/dev/sdX` is your card; check with `lsblk` first. This will overwrite everything on the card. There's no getting back from a bad `/dev/sdX`.
 
-The image repo also has a card writer (`scripts/write-image.sh`). It runs the same `dd` commands after checking the image against a `SHA256SUMS` file in the same directory:
+The Arch image repo also has a card writer (`scripts/write-image.sh`). It runs the same `dd` commands after checking the image against a `SHA256SUMS` file in the same directory:
 
 ```sh
 scripts/write-image.sh --target /dev/sdX --image <image> --show
@@ -99,9 +99,9 @@ See [first-boot.md](first-boot.md) for details of both, and for what logging in 
 
 ## Evidence
 
-* Image offsets, sizes, labels, and the "no partition 1" rule: `parts/layout.sh` from the image repo. `scripts/make-image.sh` generates the partition table from this script. `scripts/verify-image.sh` checks the partition table against it.
+* Image offsets, sizes, labels, and the "no partition 1" rule: `parts/layout.sh` from the Arch image repo. `scripts/make-image.sh` generates the partition table from this script. `scripts/verify-image.sh` checks the partition table against it.
 * Output file name and `SHA256SUMS` file: `scripts/make-image.sh`. Release files, names, notes: `uconsole-r01-rootfs-arch/.github/workflows/nightly.yml`
-* Requirements for building an image and where they're found: `parts/inputs.sh` and `README.md` in the image repo. For the root filesystem, `provision/inputs.conf` in `uconsole-r01-rootfs-arch`.
+* Requirements for building an image and where they're found: `parts/inputs.sh` and `README.md` in the Arch image repo. For the root filesystem, `provision/inputs.conf` in `uconsole-r01-rootfs-arch`.
 * No `extlinux.conf`: `parts/boot.cmd` header explains why, including the order in which vendor U-Boot looks. `parts/layout.sh` also says p3 will have boot files and nothing else.
 * Kernel, device tree and `boot.scr` in p3: `scripts/make-image.sh`, the section that populates p3.
 * The two files on p2 and what's done with them: `parts/firstboot/uconsole-firstboot.sh`
