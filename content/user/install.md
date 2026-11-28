@@ -1,160 +1,118 @@
 # Flash the image
 
-**Audience:** user. You have a uConsole R-01, a microSD card and a card reader.
+**Audience:** user. You have a uConsole R-01 and a microSD card and a card reader.
 
-## Where to get an image
+## Where to get the image
 
-Every night a new image is built from every repository's main and that day's Arch RISC-V
-packages, checked, and published as the newest release of `uconsole-r01-rootfs-arch`:
+New images are built every night from the `main` branches of every repo and the day's Arch RISC-V packages, then checked and uploaded to `uconsole-r01-rootfs-arch` GitHub Releases:
 
 **[github.com/clothespin/uconsole-r01-rootfs-arch/releases/latest](https://github.com/clothespin/uconsole-r01-rootfs-arch/releases/latest)**
 
-Download two files from it: `uconsole-r01-arch.img.xz`, the image, and `SHA256SUMS`. The release
-notes give the kernel, the package count, the commits it was built from and what was checked. Only
-the newest three nightlies are kept.
+Download `uconsole-r01-arch.img.xz` (the image) and `SHA256SUMS` (verification data). The release notes include the kernel commit, the number of packages, the rootfs commit, the board commit, the overlay commit, and the checks performed. Only the newest three nightlies are published.
 
-To build one yourself instead, start at the image repository's `README.md`: the kernel package
-comes from `uconsole-r01-kernel-arch`, the root filesystem from `uconsole-r01-rootfs-arch`, the
-board files from `uconsole-r01-board`, and the vendor boot region is in the image repository.
+If you want to build the image yourself, read the image repo's `README.md`. The kernel package is built from `uconsole-r01-kernel-arch`, the root filesystem is built from `uconsole-r01-rootfs-arch`, the board files from `uconsole-r01-board`, and the vendor boot region comes from the image repo.
 
 ## What you need
 
-- An image, and the `SHA256SUMS` published with it.
-- A microSD card at least as large as the image. The builder's default image is 4096 MiB, which
-  is more than a card sold as "4 GB" holds.
-- A card reader on your own machine. The commands on this page are for Linux.
-- A 5 V USB-C supply for the first boot.
+- Image and `SHA256SUMS` files.
+- A microSD card the same size as the image or larger. The default builder image is 4096 MiB. That is larger than a "4 GB" microSD card.
+- A card reader on your computer. The commands on this page are for Linux.
+- A 5V USB-C power supply for the first boot.
 
-## What the image contains
+## What's in the image
 
-The layout is the stock ClockworkPi geometry, kept because the vendor's bootloader is built around
-it. Sectors are 512 bytes.
+The partitions are the same sizes and offsets as the standard ClockworkPi image, because the vendor's boot loader expects that partition table. Sectors are 512 bytes.
 
-| region | size | filesystem | role |
-|---|---|---|---|
-| sectors 0–8191 | 4 MiB | — | protected; **partition 1 does not exist**. The partition table is in sector 0 |
-| byte 8192 to 32 MiB (sectors 16–65535) | 33 546 240 bytes, which is 32 MiB − 8192 | — | vendor boot chain: boot0, OpenSBI, U-Boot (see [Licence position](../support/licence.md)). boot0 is read from byte 8192, so this region begins inside the protected one |
-| p2, `R01_EFI` | from sector 69632, 249856 sectors (122 MiB) | vfat | marker channel the bootloader reads and writes (see [Recovery](../recovery/recovery.md)); ships empty |
-| p3, `R01_BOOT` | from sector 319488, 1001472 sectors (489 MiB) | ext4 | everything the boot chain reads: kernel, device tree, `boot.scr` |
-| p4, `R01_ROOT` | from sector 1320960 to 1 MiB short of the end of the image | ext4 | the root filesystem |
+| Region | Size | Filesystem | What it's for |
+| --- | --- | --- | --- |
+| Sectors 0-8191 | 4 MiB | - | Protected. There is no first partition. Partition table at sector 0 |
+| Byte 8192 to 32 MiB (sectors 16-65535) | 33546240 bytes, or 32 MiB - 8192 | - | Vendor boot loader: boot0, OpenSBI, U-Boot ([licensing](../support/license.md)). boot0 is read from byte 8192 |
+| p2 `R01_EFI` | Start sector 69632, 249856 sectors (122 MiB) | vfat | Marker channel used by boot loader ([recovery](../recovery/recovery.md)). Empty |
+| p3 `R01_BOOT` | Start sector 319488, 1001472 sectors (489 MiB) | ext4 | All boot files: kernel, device tree, `boot.scr` |
+| p4 `R01_ROOT` | Start sector 1320960, up to 1 MiB before end of image | ext4 | Root filesystem |
 
-Two consequences worth knowing before you start:
+Things to notice:
 
-- **The first 32 MiB are not spare space.** They hold the boot chain the board starts from, and a
-  card with anything else there does not boot. Write the whole image, at offset zero, and nothing
-  else.
-- **There is no `extlinux.conf` on p3 and there must not be.** The vendor U-Boot looks for one
-  before it looks for `boot.scr`, and if it finds one it never runs `boot.scr`, which is what
-  loads the kernel and the device tree.
+1. **The first 32 MiB isn't spare.** It's where the boot loader lives. It won't start the uConsole R-01 if there's anything else there. Write the entire image, to offset zero, and nothing else.
+2. **There shouldn't be an `extlinux.conf` on p3.** The vendor's U-Boot will look for `extlinux.conf` before `boot.scr`, and if it finds one it won't run `boot.scr` (which starts the kernel and device tree).
 
-## Check the download
+## Check your downloads
 
-In the directory that holds the image and its `SHA256SUMS`:
+Where the image and the `SHA256SUMS` file are:
 
 ```sh
-sha256sum -c SHA256SUMS --ignore-missing
+$ sha256sum -c SHA256SUMS --ignore-missing
 ```
 
-`SHA256SUMS` names every file of the release and the uncompressed image as well;
-`--ignore-missing` checks the ones you have. Then decompress it, keeping the download:
+`SHA256SUMS` also includes hashes of all other files in the release. The `--ignore-missing` option makes it only check the files you downloaded. Unpack the image, leaving the `.xz`:
 
 ```sh
-xz -dk uconsole-r01-arch.img.xz
-sha256sum -c SHA256SUMS --ignore-missing     # now checks uconsole-r01-arch.img too
+$ xz -dk uconsole-r01-arch.img.xz
+$ sha256sum -c SHA256SUMS --ignore-missing
 ```
 
-## Write it
+This second run will check the unpacked image `uconsole-r01-arch.img` too.
 
-Write the image to the whole card, not to a partition, and not as a file copied onto one:
+## Write the image to the card
+
+Write to the entire card (`/dev/sdX`), not to a partition or as a file on a partition:
 
 ```sh
 sudo dd if=uconsole-r01-arch.img of=/dev/sdX bs=4M conv=fsync status=progress
 sync
 ```
 
-`/dev/sdX` is the card. Check with `lsblk` first: the command is destructive and the wrong target
-is unrecoverable.
+`/dev/sdX` is your card (see `lsblk`). This will overwrite everything on the card. There's no getting back from a bad `/dev/sdX`.
 
-The image repository has a writer of its own, `scripts/write-image.sh`, which runs the same `dd`
-after checking the image against the `SHA256SUMS` beside it:
+The image repo also has a card writer (`scripts/write-image.sh`). It runs the same `dd` commands after checking the image against a `SHA256SUMS` file in the same directory:
 
 ```sh
-scripts/write-image.sh --target /dev/sdX --image <image> --show
-scripts/write-image.sh --target /dev/sdX --image <image> --expect-serial <serial> --yes
+$ scripts/write-image.sh --target /dev/sdX --image <image> --show
+$ scripts/write-image.sh --target /dev/sdX --image <image> --expect-serial <serial> --yes
 ```
 
-`--show` prints what the target is and stops. A real write needs both `--yes` and
-`--expect-serial`, which takes the target's own serial (udev `ID_SERIAL_SHORT`). A name such as
-`/dev/sdX` is not an identity: in this project one passed from the card reader to another USB
-device, and that device was overwritten. Before writing, the tool also clears what the card held
-before - partition tables and filesystem signatures - because a reused card that had a GPT keeps
-a copy of it in its last sector, far past the end of the image.
+`--show` just prints what it'll write to, and quits. `--yes` and `--expect-serial` are both required for a real write. `--expect-serial` must be the card's own serial number (`udev ID_SERIAL_SHORT`). Device names (like `/dev/sdX`) can be reassigned to other things. In this project, `/dev/sdX` was reassigned to another USB device, and that device got overwritten. The writer will also clear out the card's previous contents - partition tables and filesystem signatures. If a reused card had a GPT partition table, a copy is stored in its last sector. That's far beyond the end of the image.
 
 ## Verify the write
 
-A finished `dd` is not a written card. Read the image back off the card and compare:
+A completed `dd` is not a complete image. Read the image back off the card and compare the checksum:
 
 ```sh
 IMG="uconsole-r01-arch.img"
-sha256sum "$IMG"
-sudo blockdev --flushbufs /dev/sdX
-sudo head -c "$(stat -c %s "$IMG")" /dev/sdX | sha256sum
+$ sha256sum "$IMG"
+$ sudo blockdev --flushbufs /dev/sdX
+$ sudo head -c "$(stat -c %s "$IMG")" /dev/sdX | sha256sum
 ```
 
-`blockdev --flushbufs` drops your machine's cached copy of the card, so the second hash is of what
-the card holds, not of what was just sent to it. The two hashes must match. If they do not, the card is bad or the reader is; write it again
-before booting rather than debugging a mismatch on the device. `write-image.sh` does this
-read-back itself, over the whole image, for a recorded reason: on 2026-11-24 a 40 KiB range landed
-64 KiB away from where it was written, with no I/O error, and a comparison of the first MiB
-passed.
+The `blockdev` command will drop any cached version of `/dev/sdX` on your system. The second checksum is of the data that's actually on the card. These should match. If they don't, the card or the card reader is bad. Rewriting the card is better than trying to debug a bad checksum on the device. `write-image.sh` does a readback over the whole image because a 40KiB range was written 64KiB away from the correct offset with no I/O error on 2026-11-24, and comparing the first MiB of the image didn't find the mismatch.
 
-## Before the first boot
+## Before first boot
 
-p2 is the small vfat partition labelled `R01_EFI`. Mount it on your machine if you want to leave
-either of these in its root:
+The little vfat partition p2 is labelled `R01_EFI`. If you want to enable SSH or configure your timezone and hostname, mount it on your machine and put one or both of these files in its root:
 
-- `authorized_keys`, for SSH access with a key. The first-boot unit installs it for `root` and
-  deletes it from p2.
-- `r01-firstboot.conf`, to have the hostname and timezone set for you.
+* `authorized_keys` will enable SSH logins with that public key. First-boot will install it for root and delete it from p2.
+* `r01-firstboot.conf` will set hostname and timezone.
 
-[First boot](first-boot.md) has the details of both, and what logging in looks like without a
-key. Do not leave anything else on p2. It is the bootloader's marker channel.
+See [first-boot.md](first-boot.md) for details. You can also login interactively to set these if you don't want to use SSH keys. Do not leave any other files on p2. It's the boot loader's marker channel.
 
-## If it does not boot
+## If it won't boot
 
-[Recovery](../recovery/recovery.md) covers the board that never reaches a login, including what the
-bootloader's marker files on p2 do and how to replace a kernel from a card reader.
+[Recovery](../recovery/recovery.md) explains how to get a boot loader that never starts a login going again. It also covers the boot loader's marker files and how to replace the kernel from a card reader.
 
 ## Evidence
 
-- Offsets, sizes, labels and the "partition 1 does not exist" rule: `parts/layout.sh` in the image
-  repository. The builder writes the partition table from it and `scripts/verify-image.sh`
-  compares a built image against it.
-- The output file name and the `SHA256SUMS` beside it: `scripts/make-image.sh`. The release's
-  files, names and notes: `.github/workflows/nightly.yml` in `uconsole-r01-rootfs-arch`.
-- What a build needs, and where it looks for each input: `parts/inputs.sh` and the image
-  repository's `README.md`; for the root filesystem, `provision/inputs.conf` in
-  `uconsole-r01-rootfs-arch`.
-- `extlinux.conf` must be absent: the header of `parts/boot.cmd`, which records the order in
-  which the vendor U-Boot looks; `parts/layout.sh` holds the rule that p3 carries the boot files
-  and nothing else.
-- Kernel, device tree and `boot.scr` on p3: `scripts/make-image.sh`, the step that fills p3.
-- The two files on p2 and what is done with them: `parts/firstboot/uconsole-firstboot.sh`.
-- The boot region as the thing the board boots from: `scripts/make-image.sh` refuses a region
-  without the boot0 header, noting that such a file "flashes fine and never boots".
-- The writer's options: the usage text of `scripts/write-image.sh`. The misplaced write and the
-  overwritten USB device, both on 2026-11-24, are recorded in the comments of that script and of
-  `scripts/lib/target-identity.sh`.
+* Image offsets, sizes, labels, and the "no partition 1" rule: `parts/layout.sh` from the image repo. `scripts/make-image.sh` generates the partition table from this script. `scripts/verify-image.sh` checks the partition table against it.
+* Output file name and `SHA256SUMS` file: `scripts/make-image.sh`. Release files, names, notes: `uconsole-r01-rootfs-arch/.github/workflows/nightly.yml`
+* Requirements for building an image and where they're found: `parts/inputs.sh` and `README.md` in the image repo. For the root filesystem, `provision/inputs.conf` in `uconsole-r01-rootfs-arch`.
+* No `extlinux.conf`: `parts/boot.cmd` header explains why, including the order in which vendor U-Boot looks. `parts/layout.sh` also says p3 will have boot files and nothing else.
+* Kernel, device tree and `boot.scr` in p3: `scripts/make-image.sh`, the section that populates p3.
+* The two files on p2 and what's done with them: `parts/firstboot/uconsole-firstboot.sh`
+* Boot region: `scripts/make-image.sh` refuses to use a boot region that lacks the boot0 header. Comment says that file "will flash fine and never boot".
+* `write-image.sh` command line options: `scripts/write-image.sh` usage. Comment about 2026-11-24 offset error and overwritten USB device is in `scripts/write-image.sh` and `scripts/lib/target-identity.sh`
 
 ## Not verified
 
-- **A nightly image is checked in QEMU, not on a uConsole.** No step on this page has been walked
-  through with a card written from a release. Images built from the repositories booted on the lab
-  board on 2026-11-28, written by `write-image.sh` from a local build.
-- Raspberry Pi Imager and balenaEtcher take an `.img.xz` as it is; this project has not tried
-  either.
-- `write-image.sh` has written one card from the repositories' image (2026-11-28): identity by
-  the reader's serial, the old partition table cleared, the whole 4 GiB read back equal. It took
-  14 minutes 27 s on that card, which writes at about 2-3 MB/s; a faster card is faster.
-- Writing from Windows or macOS: never tried by this project, and `write-image.sh` is
-  Linux-only.
+* **Nightly image is only checked in QEMU.** This page hasn't been tested with a card written from a nightly image. Images built from the repos booted on the lab board 2026-11-28 using `write-image.sh` and a locally-built image.
+* Raspberry Pi Imager and balenaEtcher will accept the `.img.xz` files. Neither has been tested by this project.
+* `write-image.sh` was used to write one card from the image in the repos (2026-11-28). Serial number from the card reader was verified, old partition table cleared, the whole 4GiB image read back and matched. Took 14:27 with that card (writes at 2-3 MB/s). Faster cards will be faster.
+* Writing images from Windows or macOS: untested by this project. `write-image.sh` is Linux only.

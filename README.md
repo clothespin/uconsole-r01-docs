@@ -1,94 +1,68 @@
 # uconsole-r01-docs
 
-User documentation, the support matrix, the recovery guide, the build instructions, and the evidence
-each claim cites.
+User documentation, support matrix, recovery guide, build instructions, and the evidence for each claim.
 
-**State: pages written, placeholders listed.** `content/` holds the user-facing pages
-(install, first boot, Wi-Fi/Bluetooth, cellular, GNSS, audio, battery, suspend, recovery,
-troubleshooting) plus the licence position in `content/support/licence.md`, and `TODO.md` lists
-every unverified claim a reader can see. `evidence/` still holds `.gitkeep` only — pages describe
-each measurement and quote the decisive lines instead (see `TODO.md`).
+**Status: pages written, placeholders listed.** `content/` has the user-facing pages (install, first boot, Wi-Fi/Bluetooth, cellular, GNSS, audio, battery, suspend, recovery, troubleshooting) and `support/license.md` has the license position. `TODO.md` lists all unverified claims the reader can see. `evidence/` has `.gitkeep` only - pages describe their measurements and quote the decisive lines (`TODO.md`).
 
-## What this repo owns
+## What's in this repository
 
 | path | what it is |
 |---|---|
-| `content/` | the book source: `user/`, `support/`, `recovery/`, `build/` |
-| `evidence/` | the transcripts and screenshots each claim cites, one directory per matrix-row family |
+| `content/` | book source (`user/`, `support/`, `recovery/`, `build/`) |
+| `evidence/` | transcripts/screenshots cited by claims (one directory per matrix row family) |
 | `assets/` | `images/`, `diagrams/` |
 | `ci/` | `build.sh`, `link-check.sh`, `claims.sh`, `versions.sh` |
-| the support matrix | the versioned statement of what works, against a kernel + rootfs + image tuple |
+| support matrix | versioned statement of what works (against kernel+rootfs+image tuple) |
 
-## What this repo must never contain (enforced by CI)
+## What's never in this repository (enforced by CI)
 
 - Build logic, binaries.
-- A copy of the kernel config or of the package list — link to the repo and the tag instead.
-- A claim without a resolvable evidence link. This is a hard rule: **a published doc may only
-  cite an artefact this repo ships**, so an evidence file moves with the row that cites it.
-- Anything on the cross-cutting forbidden list (the `lint` job in `.github/workflows/ci.yml`),
-  identical in all five repos.
+- Copy of kernel config or package list (link to repo+tag).
+- Claim without resolvable evidence link (**hard rule: published doc may only cite artifact this repo ships**, evidence file travels with its matrix row).
+- Cross-cutting forbidden list (`lint` job in `.github/workflows/ci.yml`, same in all 5 repos).
 
 ## Layout (depth 2)
 
 ```
-content/    user/, support/, recovery/, build/     (book source)
-evidence/   <topic>/ transcripts, screenshots, one directory per matrix-row family
+content/    user/, support/, recovery/, build/   (book source)
+evidence/   <topic>/ transcripts, screenshots (one directory per matrix row family)
 assets/     images/, diagrams/
 ci/         build.sh, link-check.sh, claims.sh, versions.sh
 ```
 
 ## Version
 
-Tags are `docs-<date>`. This repo is **not** part of the release tuple's identity: it consumes no
-build artefact, and its job is to *cite* the tuple the board reports (`/etc/uconsole-r01/release`
-holds `series=`, `kernel=`, `rootfs=`, `image=`).
+`docs-<date>` tags. Not in the release tuple's identity (consumes no build artifact). Cites the tuple the board reports (`/etc/uconsole-r01/release` has `series=`, `kernel=`, `rootfs=`, `image=`).
 
 ## CI: what it proves today
 
-`ci.yml` runs `lint` (it fails on any tracked path on the forbidden list), `build` (the book,
-with `mdbook`) and `prose` on every push. `claims` and `versions` are present as **disabled** jobs
-(`if: ${{ false }}`) with the work named in a TODO: disabled rather than stubbed-green, because a
-green run must mean the job's stated assertion and nothing more.
+`ci.yml` runs `lint` (fails on tracked paths on the forbidden list), `build` (book with mdbook) and `prose` on every push. `claims` and `versions` are present as **disabled** jobs (`if: ${{ false }}` with work named in a TODO). Disabled rather than stubbed-green (green run must mean the job's stated assertion and nothing else).
 
-Once all of them run, a green run will prove: *the docs build, every published claim resolves to
-something that was measured, and the versions the matrix names exist.* It will not prove that the
-docs work for a newcomer, nor that recovery works.
+When they all run: green run will prove *docs build, every published claim resolves to something measured, and versions the matrix names exist*. It won't prove docs work for a newcomer or that recovery works.
 
 ## Page tree
 
-The book keeps the tree this repository was created with: `content/` with `user/`, `support/`,
-`recovery/`, `build/`. The pages were first planned in a flat tree instead — `install/`,
-`hardware/`, `build/`, `reference/`, `porting/`, `writeup/`, plus `support-matrix.md`/`.yaml` and
-`recovery.md` at the root. The planned pages are mapped onto the skeleton tree, because renaming
-the directories would invalidate `book.toml`, the CI paths and this README for no reader benefit:
+This book has the tree the repository was created with: `content/` (`user/`, `support/`, `recovery/`, `build/`). Pages were first planned in a flat tree (`install/`, `hardware/`, `build/`, `reference/`, `porting/`, `writeup/` and `support-matrix.md`/`.yaml`, `recovery.md` in the root). Planned pages map to the skeleton tree (renaming directories would invalidate `book.toml`, CI paths and this README for no reader benefit):
 
 | planned page | this repo |
 |---|---|
 | `install/flash.md`, `install/first-boot.md` | `content/user/install.md`, `content/user/first-boot.md` |
 | `hardware/wireless.md`, `cellular-4g.md`, `gnss.md`, `audio.md`, `battery.md` | `content/user/{wireless,cellular-4g,gnss,audio,battery}.md` |
-| `hardware/overview.md`, `display.md`, `input.md` | not written yet (the status table carries their state) |
+| `hardware/overview.md`, `display.md`, `input.md` | not written yet (state in status table) |
 | `recovery.md` | `content/recovery/recovery.md` |
 | `reference/troubleshooting.md` | `content/user/troubleshooting.md` |
-| `support-matrix.yaml` + `.md` | the hand-written table in `content/README.md` (see `TODO.md`) |
-| `build/*`, `porting/*`, `writeup/*` | not written yet (`content/build/` is empty) |
-| the licence position | `content/support/licence.md` |
+| `support-matrix.yaml`+`.md` | hand-written table in `content/README.md` (see `TODO.md`) |
+| `build/*`, `porting/*`, `writeup/*` | not written yet (`content/build/` empty) |
+| license position | `content/support/license.md` |
 
-Splitting `user/` and `support/` this way also gives the licence page a home the flat tree did not
-specify.
+Splitting `user/` and `support/` gives the license page a place the flat tree didn't specify.
 
 ## Book engine
 
-The repository layout allows `book.toml` **or** `mkdocs.yml`. The book uses **mdBook**, with
-`src = "content"` so that the layout's `content/` tree and mdBook's default `src/` are the same
-directory. A move to mkdocs would delete `book.toml` and add `mkdocs.yml`, and the `content/` tree
-would not change — that is why nothing in the layout depends on the choice.
+Repo layout allows `book.toml` or `mkdocs.yml`. This book uses **mdBook** (`src = "content"` - layout's `content/` tree == mdBook's default `src/`). Switching to mkdocs would delete `book.toml` and add `mkdocs.yml` (and `content/` tree wouldn't change - why nothing in the layout depends on it).
 
-`create-missing = false` means a page listed in `content/SUMMARY.md` that does not exist fails the
-build, which is the assertion the `build` job is there to make. The one cost is that mdBook has no
-front matter, so each page states its `audience:` in its first line as prose rather than in a
-metadata block (recorded in `TODO.md`).
+`create-missing = false`: page in `content/SUMMARY.md` that doesn't exist will fail the build (assertion the `build` job exists to make). Cost: mdBook has no front matter, pages state `audience:` in their first line as prose not metadata (`TODO.md`).
 
-## Licence
+## License
 
-MIT (`LICENSE`). The pages name third-party material - the vendor boot region, firmware, Arch
-packages - that keeps its own terms; `content/support/licence.md` says which.
+MIT (`LICENSE`). Pages name third-party material (vendor boot region, firmware, Arch packages) that retains its own terms (`content/support/license.md`).
