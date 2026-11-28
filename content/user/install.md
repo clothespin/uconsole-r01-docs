@@ -96,10 +96,12 @@ A finished `dd` is not a written card. Read the image back off the card and comp
 ```sh
 IMG="uconsole-r01-arch-<kernel version>.img"
 sha256sum "$IMG"
-sudo dd if=/dev/sdX bs=4M iflag=direct,count_bytes count=$(stat -c %s "$IMG") status=none | sha256sum
+sudo blockdev --flushbufs /dev/sdX
+sudo head -c "$(stat -c %s "$IMG")" /dev/sdX | sha256sum
 ```
 
-The two hashes must match. If they do not, the card is bad or the reader is; write it again
+`blockdev --flushbufs` drops your machine's cached copy of the card, so the second hash is of what
+the card holds, not of what was just sent to it. The two hashes must match. If they do not, the card is bad or the reader is; write it again
 before booting rather than debugging a mismatch on the device. `write-image.sh` does this
 read-back itself, over the whole image, for a recorded reason: on 2026-11-24 a 40 KiB range landed
 64 KiB away from where it was written, with no I/O error, and a comparison of the first MiB
