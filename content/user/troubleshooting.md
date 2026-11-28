@@ -2,7 +2,7 @@
 
 **Audience:** user. Something's not working and you want to know why quickly.
 
-Symptom, fastest check, what it is. From the project's lab work.
+Symptom, fastest check, what it usually is. From the project's lab work.
 
 ## Board appears dead
 
@@ -28,7 +28,7 @@ Symptom, fastest check, what it is. From the project's lab work.
 
 ## Wi-Fi: `iwd` restarts, then the board reboots in a loop
 
-**What it is:** stock `rfkill-regulatory` drop-in makes `iwd` retry a regulatory domain request endlessly. The lab cards have it removed; nothing in the image builder or overlay removes it yet ([Wi-Fi and Bluetooth](wireless.md)). Don't add it back.
+**What it is:** stock `rfkill-regulatory` drop-in makes `iwd` retry a regulatory domain request endlessly. The lab cards have it removed; the image has no `iwd` drop-in at all - it runs Arch's `iwd` as packaged ([Wi-Fi and Bluetooth](wireless.md)). Don't add it back.
 
 ## Bluetooth adapter exists, nothing pairs
 
@@ -52,7 +52,7 @@ Symptom, fastest check, what it is. From the project's lab work.
 ## GNSS: no satellites
 
 **Check:** `r01-gnss-status`; `cat /run/uconsole-4g/gnss-state`.
-**What it is:** `no-sats` or `weak` means the receiver is up and hearing little. That's the normal state with a poor antenna indoors. Check assistance is getting through: `journalctl -u uconsole-4g-gps -u uconsole-4g-assist` shows the assisted start (`AT+CGPS=1,2`) and orbit file injection. Without a SIM and before the first fix there's nothing to seed the search with; can take a long time under open sky. See [GNSS](gnss.md).
+**What it is:** `no-sats` or `weak` means the receiver is up and hearing little. That's the normal state with a poor antenna indoors. Check assistance is getting through: `journalctl -u uconsole-4g-gps -u uconsole-4g-assist` shows the assisted start (`AT+CGPS=1,2`) and any orbit file injection. Without a SIM and before the first fix there's nothing to seed the search with; can take a long time under open sky. See [GNSS](gnss.md).
 
 ## GNSS: stream stops ~50 min after it started
 
@@ -60,12 +60,12 @@ Symptom, fastest check, what it is. From the project's lab work.
 
 ## GNSS: two programs, no data
 
-**What it is:** two programs reading one serial port share its data unpredictably. `gpsd` owns the receiver's port (`/dev/sim7600/nmea`), so use its clients (`cgps`, `gpspipe`) rather than the port. It's never a `ttyUSB` number (those have moved functions twice).
+**What it is:** two programs reading one serial port share its data unpredictably. `gpsd` owns the receiver's port (`/dev/sim7600/nmea`), so use its clients (`cgps`, `gpspipe`) rather than the port. It's never a `ttyUSB` number (those have moved between functions more than once).
 
 ## Audio: "passing" test is silent
 
 **Check:** `alsamixer` (Headphone and DAC).
-**What it is:** default levels are too low (Headphone -24 dB, DAC -20.88 dB in generic init). Adjust; see [Audio](audio.md). A scripted tone test that exits cleanly proves PCM and DMA, not sound.
+**What it is:** default levels are too low (Headphone -24 dB, DAC -20.88 dB in generic init). Raise them; see [Audio](audio.md). A scripted tone test that exits cleanly proves PCM and DMA, not sound.
 
 ## Suspend: resume with no network
 
@@ -81,7 +81,7 @@ Symptom, fastest check, what it is. From the project's lab work.
 
 ## Something wants telnet
 
-**What it is:** telnet fallback is gone and shouldn't be resurrected. It was there because the vendor kernel couldn't run sshd (it can here). It was a cleartext root shell without authentication on the LAN. The image builder disables any telnet units it finds in the image, and stops if it finds one enabled.
+**What it is:** telnet fallback is gone and must not come back. It was there because the vendor kernel couldn't run sshd (it can here). It was a cleartext root shell without authentication on the LAN. The image builder disables any telnet units it finds in the image, and stops if one is still enabled.
 
 ## Evidence
 

@@ -7,10 +7,11 @@ All placeholders and gaps still visible to a reader (anything the reader can see
 - Pages in `content/` (each with `## Evidence` and `## Not verified`): install, first boot, Wi-Fi/Bluetooth, cellular data, GNSS, audio, battery, suspend, recovery, troubleshooting, license position; front page with status table; `SUMMARY.md`.
 - 2026-11-27: cellular data and GNSS describe the stack that ships (RNDIS, assistance data, modem's session limit), not the QMI + 464XLAT stack that was removed.
 - 2026-11-27: `install.md` and `first-boot.md` describe the image builder's code. The first-boot units exist (`parts/firstboot/` in the image repository), growing the root partition is opt-in, layout table follows `parts/layout.sh`.
-- 2026-11-27: Evidence sections don't cite lab paths the reader can't open. A line says what was measured and when, or names a file in the project's repositories.
+- 2026-11-27: Evidence sections don't cite lab paths, which the reader can't open. A line says what was measured and when, or names a file in the project's repositories.
 - 2026-11-27: `suspend.md` and the status table match (one measured cycle with the resume hook).
-- 2026-11-27: `license.md` reflects the boot region decision and MIT for the project's files (each "decided, not done"). No links outside `content/`.
+- 2026-11-27: `license.md` reflects the boot region decision and MIT for the project's own files (each "decided, not done"). No links outside `content/`.
 - 2026-11-28: `license.md` states what the repositories do now (boot region committed, all repositories MIT, firmware ships with vendor license texts). `install.md` links to nightly releases.
+- 2026-11-28: `licence.md` became `license.md` (en-US spelling); the entries above use the new name.
 
 ## Placeholders (files the reader can open and find unfinished)
 
@@ -42,12 +43,12 @@ The notices that were placeholders here moved with what they describe on 2026-11
 
 All pages have their own list; the ones that recur:
 
-- First boot: no first-boot unit captured from the current builder code; no image has expired default passwords.
+- First boot: the opt-in grow unit not captured running since it became opt-in. (The first-boot unit and the expired default passwords were seen on a card written from an image built from the repositories, 2026-11-28.)
 - GNSS: no fix with proper antenna; bias tee unmeasured with a meter.
 - Battery: no full-discharge log (`capacity` uncalibrated, runtime table arithmetic).
 - Suspend: one cycle; current while suspended unmeasured; hook untested from release.
-- Recovery: rollback won't happen on an image built from the image builder + overlay as-is; no watchdog reset after hang measured on a card (runtime watchdog 16s from 2026-11-28, 300s before).
-- Wi-Fi: whether image's kernel needs `iwd` drop-ins the lab cards have.
+- Recovery: rollback won't happen on an image built from the image builder + overlay as-is; no watchdog reset after hang measured on a card (the board files set 16s since 2026-11-28; their 300s of 2026-11-24 could not be programmed).
+- Wi-Fi: joining from a card written from a release, and an interface coming back by itself without the lab card's restart timer. (On the kernel the image ships, `iwd` worked without the lab cards' drop-ins in both runs of 2026-11-28.)
 - Audio: headphone jack, jack detection, microphone capture unmeasured.
 - Bluetooth: pairing, audio profiles unmeasured.
 - Cellular: one SIM, one network; long-run stability unmeasured.

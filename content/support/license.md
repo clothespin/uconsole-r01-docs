@@ -12,14 +12,14 @@ The image contains the vendor's boot chain, bytes 8192 to 32 MiB, copied byte-fo
 |---|---|
 | Allwinner boot0 loader | **none** (no license text anywhere) |
 | OpenSBI (Allwinner fork, v0.9) | no BSD-2-Clause notice |
-| device tree blob (Allwinner D1 NeZha) | no license text |
-| U-Boot 2022.01 (Allwinner build) | GPL-2.0 but **no written offer of corresponding source** |
+| device tree blob (model: Allwinner D1 NeZha) | no license text |
+| U-Boot 2022.01 (Allwinner build) | GPL-2.0 text present, but **no written offer of corresponding source** |
 
-**Claim: none.** We don't have the vendor's OpenSBI patches or U-Boot config, so we couldn't honour a corresponding source offer (and don't). The image does not assert a license for these bytes, or make a compliance claim for the OpenSBI or U-Boot builds in them.
+**Claim: none.** We don't have the vendor's OpenSBI patches or U-Boot config, so a corresponding-source offer could not be honored, and none is made. The image does not assert a license for these bytes, or make a compliance claim for the OpenSBI or U-Boot builds in them.
 
 The region is committed to the image repository (`vendor/boot-region.bin.xz`) and described in its `NOTICE.md`.
 
-The builder will also use a region you provide (`--bootloader <file>`) if its length, `sha256` and boot0 header match the repository. That's how you can extract it from your own vendor image (the image repository has a script that does it; running it on the vendor's `uConsole_R01_v1.3b.img` produces the same region) or replace it if it's ever removed (see takedown procedure below).
+The builder also takes a region you provide (`--bootloader <file>`), and uses it only if its length, `sha256` and boot0 header match what the repository pins; otherwise it stops. That's the path for anyone who would rather cut the region out of their own vendor image (the image repository's `scripts/extract_bootloader.sh` does it; run on the vendor's `uConsole_R01_v1.3b.img` it produces the same region), and the path if the file is ever removed (see the takedown procedure below).
 
 There's no device-unique data in the image: no MAC addresses, keys, e-mail addresses, hostnames or paths (in the vendor region).
 
@@ -33,22 +33,22 @@ Three Broadcom/Cypress files are required for Wi-Fi and Bluetooth to function at
 | `BCM4345C5.hcd` | 55676B | byte-identical to Raspberry Pi's (`RPi-Distro/bluez-firmware`); patch loaded by the kernel (version 1052.1108), not the 50981B one in the vendor image (not loaded by anything) | `LICENCE.cypress` |
 | `brcmfmac43456-sdio.clockwork,r-01-uconsole.txt` | 2099B | vendor image bytes (only name this board's device tree makes) | none (source states none) |
 
-Texts travel with the files (like Raspberry Pi and Debian shipping this exact `.hcd` with `LICENCE.cypress` and linux-firmware shipping Broadcom brcmfmac firmware with `LICENCE.broadcom_broadcom_bcm43xx`; NetBSD ships that text with its 43456 image). Raspberry Pi uses Synaptics' license for their own builds of the 43456 Wi-Fi firmware; this isn't one of them. Both texts verbatim from linux-firmware. Board files install them (with a `WHENCE`) in `/usr/share/licenses/uconsole-r01-board/`; the kernel package (which builds the same three files into the kernel, with the wireless regulatory database (`regulatory.db`, ISC)) installs them in `/usr/share/licenses/linux-uconsole-r01/`. Beyond shipping these texts nothing here asserts a license for the three files.
+Texts travel with the files (like Raspberry Pi and Debian shipping this exact `.hcd` with `LICENCE.cypress` and linux-firmware shipping Broadcom brcmfmac firmware with `LICENCE.broadcom_bcm43xx`; NetBSD ships that text with its 43456 image). Raspberry Pi uses Synaptics' license for their own builds of the 43456 Wi-Fi firmware; this isn't one of them. Both texts verbatim from linux-firmware. Board files install them (with a `WHENCE`) in `/usr/share/licenses/uconsole-r01-board/`; the kernel package (which builds the same three files into the kernel, with the wireless regulatory database (`regulatory.db`, ISC)) installs them in `/usr/share/licenses/linux-uconsole-r01/`. Beyond shipping these texts nothing here asserts a license for the three files.
 
-Kernel help text for building firmware into the kernel (`CONFIG_EXTRA_FIRMWARE`): "Distributing a kernel image with non-GPL firmware built in may violate the GPL." The three files are built in so Wi-Fi and Bluetooth can find them before the root filesystem is mounted.
+The kernel's help text for building firmware into the kernel (`CONFIG_EXTRA_FIRMWARE`) warns: "If you include additional firmware files into your binary kernel image that are not available under the terms of the GPL, then it may be a violation of the GPL to distribute the resulting image since it combines both GPL and non-GPL work." The three files are built in so Wi-Fi and Bluetooth can find them before the root filesystem is mounted.
 
 ## Our work
 
 - **Kernel patches and device-tree sources:** GPL-2.0 like the kernel files they modify. Full series in the patch repository (that's the corresponding source for the kernel we ship). Files the series adds keep the license line they have (the patch repository's `NOTICE-inheritance.md` lists them).
 - **Scripts, units, tooling, documentation written for this project:** MIT (`LICENSE` of the board, root filesystem, kernel packaging, image and documentation repositories).
-- **Third-party files retain their own terms.** Keep the attribution headers on third-party patches.
+- **Third-party files retain their own terms.** Attribution headers on third-party patches are kept verbatim; do not strip them.
 
 ## Obligations (concretely)
 
 1. Kernel sources and patches are GPL-2.0. Redistributing a kernel built from them requires shipping the full corresponding source and config (we do).
 2. Third-party patch headers intact.
 3. Vendor boot region: no license claim from us; firmware files: only the vendor texts shipped with them. Anyone redistributing an image built from this tree takes that decision themselves (this is a statement of facts, not a permission).
-4. If a rights-holder objects: the takedown procedure below.
+4. If a rights-holder objects, the takedown procedure below is the whole procedure.
 
 ## Takedown
 
@@ -86,6 +86,6 @@ Scope: remove only what was named.
 
 ## Not verified
 
-- **Lawyer hasn't looked at this position.** It's a statement of facts + procedure, not a legal opinion.
+- **No lawyer has reviewed this position.** It's a statement of facts + procedure, not a legal opinion.
 - This page prints no checksum (boot region's is pinned in the image repository, firmware files' are recorded beside them).
 - Vendor region provenance beyond "a vendor image": open (inspection identifies what the bytes are, not who owns them).

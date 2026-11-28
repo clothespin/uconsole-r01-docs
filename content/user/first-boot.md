@@ -4,9 +4,9 @@
 
 Images are published as nightly releases ([Flash the image](install.md)). One built from the project's repositories ran on the lab board on 2026-11-28, from a fresh card. This page says what such an image does, and what of it has been seen on the board.
 
-## What runs oneshot
+## What runs once
 
-The image builder installs two oneshot units (`parts/firstboot/` in the image repository). Each is gated by a marker file:
+The image builder installs two once-only units (`parts/firstboot/` in the image repository). Each is gated by a marker file:
 
 | unit | runs when | what it does |
 |---|---|---|
@@ -108,7 +108,7 @@ Do not trust the clock until the network has answered. The SoC has a clock (`rtc
 - `uconsole-status`, its login hook, and the split between `iwd` and `systemd-networkd`: the files themselves, in the overlay the image is built from (`/usr/local/bin/uconsole-status`, `/etc/profile.d/00-uconsole-status.sh`, `/etc/iwd/main.conf`, `/etc/systemd/network/80-wlan.network`). `scripts/verify-image.sh` fails an image that lacks the status command, or that carries a stored Wi-Fi passphrase.
 - The grow unit on hardware: lab acceptance runs of 2026-11-23, before growing became opt-in, recorded the marker file and a root filesystem larger than 44 GB.
 - On the lab card: `sshd` active, the login on the USB console active, `uconsole-4g.target` disabled with no modem on USB, the status command exiting 0, no failed units. Acceptance run on the lab board, 2026-11-27: 39 rows passed, none failed.
-- Boot time: `systemd-analyze` on the lab card, 2026-11-20: 3.1 s in the kernel and 1 min 3.5 s in userspace.
+- Boot time of the first boot of a fresh card, written from the image built on 2026-11-28: `systemd-analyze` reported 3.4s in the kernel and 57.4s in userspace ("= 1min 759ms"). On the lab card, 2026-11-20 (not a first boot): 3.1s in the kernel and 1min 3.5s in userspace.
 - `iwd` without the drop-ins the lab cards carry (they switch off its sandboxing and were made while the board still ran the vendor's kernel; the image does not have them): with all three moved out of the way on the lab card, which runs the kernel this image ships, `iwd` restarted, the board was back on the network with an address about a second later, and `iwd` ran without a restart until they were put back (2026-11-28).
 - The clock: `rtc0` present on the lab card and equal to the wall clock after synchronisation, 2026-11-20; found eight days behind before `systemd-timesyncd` stepped it.
 

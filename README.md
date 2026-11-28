@@ -2,24 +2,24 @@
 
 User documentation, support matrix, recovery guide, build instructions, and the evidence for each claim.
 
-**Status: pages written, placeholders listed.** `content/` has the user-facing pages (install, first boot, Wi-Fi/Bluetooth, cellular, GNSS, audio, battery, suspend, recovery, troubleshooting) and `support/license.md` has the license position. `TODO.md` lists all unverified claims the reader can see. `evidence/` has `.gitkeep` only - pages describe their measurements and quote the decisive lines (`TODO.md`).
+**Status: pages written, placeholders listed.** `content/` has the user-facing pages (install, first boot, Wi-Fi/Bluetooth, cellular, GNSS, audio, battery, suspend, recovery, troubleshooting) and `content/support/license.md` has the license position. `TODO.md` lists all unverified claims the reader can see. `evidence/` has `.gitkeep` only - pages describe their measurements and quote the decisive lines (`TODO.md`).
 
-## What's in this repository
+## What this repository owns
 
 | path | what it is |
 |---|---|
 | `content/` | book source (`user/`, `support/`, `recovery/`, `build/`) |
-| `evidence/` | transcripts/screenshots cited by claims (one directory per matrix row family) |
-| `assets/` | `images/`, `diagrams/` |
-| `ci/` | `build.sh`, `link-check.sh`, `claims.sh`, `versions.sh` |
+| `evidence/` | for the transcripts and screenshots claims cite; empty so far - pages describe each measurement instead (`TODO.md`) |
+| `assets/` | `images/`, `diagrams/`; empty so far |
+| `ci/` | empty: the `lint`, `build` and `prose` jobs run inline in `.github/workflows/ci.yml`, and `claims` and `versions` have no script yet |
 | support matrix | versioned statement of what works (against kernel+rootfs+image tuple) |
 
-## What's never in this repository (enforced by CI)
+## What this repository must never contain
 
 - Build logic, binaries.
 - Copy of kernel config or package list (link to repo+tag).
-- Claim without resolvable evidence link (**hard rule: published doc may only cite artifact this repo ships**, evidence file travels with its matrix row).
-- Cross-cutting forbidden list (`lint` job in `.github/workflows/ci.yml`, same in all 5 repos).
+- Claim without resolvable evidence link (**hard rule: published doc may only cite artifact this repo ships**, evidence file travels with its matrix row; not enforced yet - the `claims` job is disabled).
+- Anything on the cross-cutting forbidden list (enforced by the `lint` job in `.github/workflows/ci.yml`, same in all 5 repos).
 
 ## Layout (depth 2)
 

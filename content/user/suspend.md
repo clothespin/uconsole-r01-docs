@@ -16,7 +16,7 @@ First real test: `rtcwake -m mem -s 45` returned 0, `/sys/power/suspend_stats/su
 
 ## With the hook
 
-Resetting the SDIO functions back to `brcmfmac` after resume fails with `ETIMEDOUT` (card no longer responding at the bus level). Reset the **controller** to force the bus to re-enumerate and request a lease. That's what `/usr/lib/systemd/system-sleep/50-wifi-reset.sh` does. Measured on 2026-11-22:
+Rebinding the SDIO functions to `brcmfmac` after resume fails with `ETIMEDOUT` (card no longer responding at the bus level). What works is resetting the **controller** so the bus re-enumerates, then requesting a lease again. That's what `/usr/lib/systemd/system-sleep/50-wifi-reset.sh` does. Measured on 2026-11-22:
 
 ```
 14:49:46  PM: suspend entry (s2idle)
@@ -26,7 +26,7 @@ Resetting the SDIO functions back to `brcmfmac` after resume fails with `ETIMEDO
 14:51:08  wlan0 after        <address> metric 10
 ```
 
-Thirteen seconds to working interface after resume without rebooting, successful ping. Bluetooth (`hci0`) worked without intervention. RTC alarm woke the board as scheduled.
+Thirteen seconds to working interface after resume without rebooting, successful ping. Bluetooth (`hci0`) survived untouched. RTC alarm woke the board as scheduled.
 
 ## `rtcwake -m mem` doesn't use the hook
 
@@ -34,11 +34,11 @@ Thirteen seconds to working interface after resume without rebooting, successful
 
 ## Unmeasured
 
-**How much current s2idle saves.** Every suspend test was done while the pack was charging, so the current reading was for charging not suspend. Until someone measures that on battery (no charger) we don't know whether suspending saves energy. Don't mistake "suspend works" for "suspend is worthwhile".
+**Whether s2idle saves any current.** Every suspend test was done while the pack was charging, so the current reading was for charging not suspend. Until someone measures that on battery (no charger) we don't know whether suspending saves energy. Don't mistake "suspend works" for "suspend is worthwhile".
 
 ## Evidence
 
-- `/sys/power/state` and `mem_sleep` as above, `rtcwake -m mem -s 45` return code, `/sys/power/suspend_stats/success`, SDIO data errors and non-responsive interface: measured on lab card 2026-11-22.
+- `/sys/power/state` and `mem_sleep` as above, `rtcwake -m mem -s 45` return code, `/sys/power/suspend_stats/success`, SDIO data errors and the lost interface: measured on lab card 2026-11-22.
 - Failed rebind of SDIO functions (`ETIMEDOUT`) and successful controller reset: same day.
 - Suspend cycle with hook: log excerpt (from the hook's log and kernel journal for one boot) 2026-11-22. Suspend entry 14:49:46, resume 14:50:55, `wlan0` usable 14:51:08, ping successful without reboot.
 - `rtcwake -m mem` not running the hook: the test that showed that had no `Reached target Sleep` or `Starting System Suspend` in the journal. Same thing in the comment header of the hook.
@@ -49,4 +49,4 @@ Thirteen seconds to working interface after resume without rebooting, successful
 - **Current while suspended.** The only measurement that would show suspend is worthwhile.
 - More than one cycle, or a suspend longer than 69s.
 - Hook on a released image: it's in the overlay the image is built from but there's no released image and the test was on a lab card.
-- Suspend with 4G module on, or an open SSH session (test was detached).
+- Suspend with 4G module on, or an open SSH session (test was detached for that reason).

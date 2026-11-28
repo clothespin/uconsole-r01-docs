@@ -2,7 +2,7 @@
 
 **Audience:** user; anyone who wants to know if they can rely on this board's GNSS.
 
-Summary: **It works, it's helped with data so it can find weak satellites and it's kept running. It works with the improvised antenna on the lab board but a real antenna hasn't been tested.** This is what I've measured, not what the system was designed to do.
+Summary: **It works, it's helped with data so it can find weak satellites, and it's kept running unattended. With the improvised antenna on the lab board a position fix comes and goes; a real antenna hasn't been tested.** This page gives the measured state, not the intended one, because the intended one has been wrong before.
 
 ## Starting GNSS
 
@@ -15,7 +15,7 @@ r01-4g-on
 1. Starts the GNSS engine after the module has run for a minute (it dies if started sooner) and tells it the time (the module doesn't tell it).
 2. It gets **assistance data**. Rather than looking for all the satellites in orbit, it looks for the ones that are in the sky above it. There are two kinds, described later.
 3. `gpsd` reads the GNSS stream (`/dev/sim7600/nmea`) and serves it to any program that asks (`cgps`, `gpspipe -w`, or one that talks to gpsd).
-4. A watcher stores one line of state in `/run/uconsole-r01/gnss-state` and fixes the two problems this modem has (below).
+4. A watcher stores one line of state in `/run/uconsole-4g/gnss-state` and fixes the two problems this modem has (below).
 
 ## The two things the modem does
 
@@ -29,21 +29,21 @@ r01-4g-on
 |---|---|---|---|
 | Satellite data + a rough position. The modem fetches these over its **cellular** connection (SUPL). The request includes the cell it's connected to. | `supl.google.com` (default) | Every GNSS session | `GPS_SUPL_HOST=` (empty) |
 | Predicted satellite orbits for the next week. The board fetches them over any connection, including Wi-Fi. The request doesn't include any location. | Qualcomm (`xtrapath*.izatcloud.net`, HTTP) | At most once per day, while the 4G stack is running. Loaded into the engine at a later start. | `GPS_XTRA=0` |
-| The last position fix, rounded to 0.1 degree (10km). Stored in `/var/lib/uconsole-r01/gnss-seed`, which only root can read. | Stays on the device | Given to the engine with the orbit file. | `GPS_SEED=0` |
+| The last position fix, rounded to 0.1 degree (about 10km). Stored in `/var/lib/uconsole-r01/gnss-seed`, which only root can read. | Stays on the device | Given to the engine with the orbit file. | `GPS_SEED=0` |
 
 `/etc/uconsole-r01/gnss.conf` has `NAME=value` lines (it doesn't exist until you make it). None of these things happen when the 4G stack is off.
 
 The first kind of assistance requires a SIM with working data. The second kind doesn't: given the orbit file, the time and a rough position, the engine does a targeted search without any network.
 
-The orbit file costs extra time to start the engine. This modem will only accept it in another USB mode, so when the unit starts with a newer file it switches the module over, loads it and switches back. **That takes 2 minutes more** (once every 2 days at most). The engine remembers the orbits but not the position when the module is powered off, so a position is only useful at the start it's given. Without a SIM, or if the first kind of assistance is disabled, the image makes this detour every start (`GPS_SEED_AT_START=auto`; you can choose `never` or `always`).
+The orbit file costs extra time to start the engine. This modem will only accept it in another USB mode, so when the unit starts with a newer file it switches the module over, loads it and switches back. **That takes about 2 minutes more** (once every 2 days at most). The engine remembers the orbits but not the position when the module is powered off, so a position is only useful at the start it's given. Without a SIM, or if the first kind of assistance is disabled, the image makes this detour every start (`GPS_SEED_AT_START=auto`; you can choose `never` or `always`).
 
 ## What you can expect
 
-With the lab board's antenna (two wires, below), and assistance:
+Measured on the lab board, whose antenna is two short wires on a pigtail (below):
 
-- The engine finds satellites with 15-26 dB-Hz signal strength within seconds of starting, and says it has a 3D position fix (first one on 2026-11-26).
-- It keeps a position fix in 199 of 804 samples over 7 hours that day (25% of the time). (This included an hourly power cycle that has since been removed.)
-- Without assistance, the engine can't find any satellites (with this antenna).
+- With assistance, the engine finds satellites with 15-26 dB-Hz signal strength within seconds of starting, and says it has a 3D position fix (first one on 2026-11-26).
+- It held a position fix in 199 of 804 samples over 7 hours that day (25% of the time). (This included an hourly power cycle that has since been removed.)
+- Without assistance, the engine searched blind and found nothing (with this antenna).
 
 Reference point for a healthy antenna: 8-12 satellites, 40-45 dB-Hz indoors by a window. This board hasn't managed that yet.
 
@@ -51,23 +51,23 @@ Reference point for a healthy antenna: 8-12 satellites, 40-45 dB-Hz indoors by a
 
 The GNSS connector is fitted, and its u.FL port has a bias tee. The antenna I've rigged to it consists of 5 mm of conductor on each side of a u.FL pigtail. 1575.42 MHz has a wavelength of 190.3 mm; a quarter-wave element would be 47.5 mm long.
 
-Things I would try that would probably improve reception, in order of least effort:
+Things I would try that would probably improve reception, in order of least effort. This is arithmetic, not measurement:
 
 1. An active 25mm ceramic patch antenna with a u.FL connector (the board will power it).
 2. A passive patch (sacrificing the amplifier gain).
 3. A quarter-wave wire: 45 mm above a ground plane at least 45x45mm.
 
-The GNSS port is DC-connected to 3.3V via a 10 ohm resistor, 47 nH inductor (bias tee) and 10 pF series capacitor to the module. All parts fitted. An active antenna will work without extra parts; a passive one won't hurt. A shorted connector or pigtail will be electrically invisible and kill the signal. I haven't measured the bias path with a meter.
+The GNSS port is DC-connected to 3.3V via a 10 ohm resistor and a 47 nH inductor (the bias tee), with a 10 pF series capacitor into the module. All parts fitted. An active antenna will work without extra parts; a passive one won't hurt. A shorted connector or pigtail will be electrically invisible and kill the signal. I haven't measured the bias path with a meter.
 
 ## Viewing
 
 ```sh
-r01-4g-status                      # Everything in one screen, including GNSS
-r01-gnss-status                    # What the receiver sees (satellites, signal strength)
-cat /run/uconsole-4g/gnss-state    # fix | ok | weak | no-sats | no-stream, plus numbers
-cgps                               # Live view of gpsd's own data
+r01-4g-status                      # the whole stack on one screen, GNSS included
+r01-gnss-status                    # what the receiver hears: satellites and signal levels
+cat /run/uconsole-4g/gnss-state    # fix | ok | weak | no-sats | no-stream, with numbers
+cgps                               # gpsd's own live view
 journalctl -u uconsole-4g-assist -u uconsole-4g-gps -u uconsole-gnss-watch
-sudo /usr/lib/uconsole-r01/4g-assist.py --status   # Orbit file cached/loaded, position seed kept
+sudo /usr/lib/uconsole-r01/4g-assist.py --status   # orbit file cached / loaded, seed kept or not
 ```
 
 `weak` means it's tracking satellites but the signal is below the level it usually needs to fix. `no-stream` means `gpsd` isn't reporting anything, and it's the only state the image will take action on.
@@ -85,7 +85,7 @@ The session limit, assistance server and orbit file are also described, with mea
 
 ## Not verified
 
-- **There's no position fix with a real antenna.** All reception results are with the improvised one.
+- **No fix has been obtained with a real antenna.** All reception results are with the improvised one.
 - Time to first fix, position accuracy, and times for cold and warm starts: unmeasured.
 - The relative contribution of the antenna and 50s gap every 50 minutes to the lack of fixes.
 - The bias tee hasn't been measured with a meter.
