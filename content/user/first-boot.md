@@ -2,9 +2,9 @@
 
 **Audience:** user. You have flashed the card, you have not booted it yet.
 
-No image has been published ([Flash the image](install.md)). This page says what the image
-builder's code does today, and what has been decided for the first release but is in no image
-yet. It keeps the two apart.
+No image has been published ([Flash the image](install.md)). One was first built from the
+project's repositories on 2026-11-28; it has run in an emulator and not yet on a board. This page
+says what that image does, and marks what has only been seen in emulation.
 
 ## What runs once
 
@@ -51,42 +51,40 @@ run `/root/.rootfs-grown` exists and the unit does not run again.
 
 ## Logging in
 
-**Decided, and in no image yet:** the image will have two accounts, `root` and `cpi`. Each will
-have a default password that is already expired, so the first login with either one makes you
-set a new password. The defaults will be stated in the release notes of the image. They are not
-printed here.
+The image has two accounts, `root` and `cpi`. Each has a default password that is already
+expired: the first login with either one makes you set a new password before anything else. The
+defaults are in `provision/accounts.conf` of the root filesystem repository
+(`uconsole-r01-rootfs-arch`) and will be repeated in the release notes of an image.
 
-**Today:** no image does this. The cards used in the lab had their passwords set when the card
-was built, and the image builder's own checks still enforce the rule this decision replaces: a
-locked root password and no `cpi` account.
+`cpi` is the administrator: it is in `wheel`, and `wheel` may use `sudo` without a password.
+`root` can log in on the panel and on the USB console; over SSH it can log in only with a key
+(next section).
+
+**Do the first login on the device before you join a network you do not trust.** Until the
+passwords have been changed, the default one lets anyone who can reach the device's SSH port log
+in as `cpi`.
 
 A login prompt is offered in three places:
 
-1. **On the panel**, with the built-in keyboard. A second text login is enabled on `tty2`, in
-   case the first shows nothing.
+1. **On the panel**, with the built-in keyboard. This is the kernel's own console, with a login
+   on `tty1`; a second text login is on `tty2` (Ctrl+Alt+F2).
 2. **Over USB.** The board presents a serial console to a connected computer, where it appears as
    a `ttyACM` device, and a login runs on it. [Recovery](../recovery/recovery.md) has how to find
    the node.
 3. **Over SSH**, once the board is on a network.
 
-To use SSH with a key instead of a password, leave `authorized_keys` on p2 as described above.
-
 Expect to wait for the prompt: on the lab card `systemd-analyze` reported 1 min 7 s for a boot.
 
 ## SSH
 
-- **The image builder does not enable `sshd` itself.** It enables the two units above and the two
-  extra logins. `sshd` is left to the base root filesystem the image is built on, and the
-  builder's verifier fails an image whose base does not enable `sshd`, `iwd`, `systemd-networkd`
-  and `systemd-timesyncd`. No public base root filesystem exists yet. On the lab cards `sshd` is
-  enabled and running.
-- **No host key ships.** The builder deletes every `/etc/ssh/ssh_host_*` file from the image, and
-  its verifier fails an image that has one. A shared private host key would let anyone intercept
-  every box built from the same image.
-- **Making the keys is left to the card.** The root filesystem the lab cards are built on carries
-  the OpenSSH package's own key-generation unit, which `sshd.service` pulls in and which runs
-  `ssh-keygen -A` when a host key is missing. The image repository also holds a unit of its own
-  for this, `ssh-host-keys.service`, but the builder does not install it.
+- **`sshd` is enabled**, by the provisioner that builds the root filesystem.
+- **Root cannot log in with a password.** That is OpenSSH's default and the image leaves it
+  alone. Log in as `cpi`, or give root a key by leaving `authorized_keys` on p2 as described
+  above.
+- **No host key ships.** The provisioner and the image builder each refuse an image that has one;
+  a shared private host key would let anyone intercept every box built from the same image. The
+  keys are made on the card's first boot by OpenSSH's own key-generation unit, which
+  `sshd.service` pulls in.
 - The builder raises `sshd`'s start timeout to 180 s, because on this single 1 GHz core the first
   start overran the default while keys were still being generated.
 
@@ -149,10 +147,17 @@ behind before time synchronisation corrected it.
   `scripts/verify-image.sh` has the matching row, and the row for the units the base root
   filesystem has to enable.
 - Host keys deleted at build, and the 180 s `sshd` timeout with its reason:
-  `scripts/make-image.sh`. That a reflashed card comes up with new host keys is noted in the
-  comments of `scripts/build-rootfs-extras.sh`.
-- The locked-root and no-`cpi` checks that the password decision will replace:
-  `scripts/verify-image.sh`.
+  `scripts/make-image.sh`.
+- The two accounts, the expired passwords, `sshd` enabled and the refusal of an image in which
+  root could log in over SSH with a password: `provision/provision.sh` and
+  `scripts/check-rootfs.py` in the root filesystem repository. `scripts/verify-image.sh` in the
+  image repository has the matching rows, and one for an autologin.
+- An image built on 2026-11-28 (not published), started in an emulator with its own kernel
+  (QEMU's `virt` machine, the image repository's `tests/qemu-boot.py`): a login prompt 27 s after
+  power-on; the first login as root was made to set a new password before anything else; four
+  SSH host keys and a machine-id existed that the image does not ship; `systemctl
+  is-system-running` answered `running` with no failed unit; the first-boot unit had run and left
+  its marker; `uconsole-4g.target` was disabled; `cpi` was in `wheel` with `sudo`.
 - `uconsole-selftest` not built: the comment in `parts/selftest/uconsole-selftest.service`.
 - `uconsole-status`, its login hook, and the split between `iwd` and `systemd-networkd`: the
   files themselves, in the overlay the image is built from (`/usr/local/bin/uconsole-status`,
@@ -172,17 +177,21 @@ behind before time synchronisation corrected it.
 
 ## Not verified
 
-- **Expired default passwords exist in no image.** Nothing on this page about them has been
-  tried, including how an expired password behaves when a key from p2 is used for the first SSH
-  login.
+- **Nothing on this page has been seen on a board with an image built from the repositories.**
+  The first such image has only run in an emulator, which has no panel, no Wi-Fi chip, no modem
+  and no USB console.
+- How an expired password behaves when a key from p2 is used for the first SSH login. Expect to
+  have to log in once interactively before a key alone gets you in.
 - `uconsole-firstboot.service` installing a key or applying `r01-firstboot.conf`: this book
   holds no capture of it. The script's own header says it was carried over from the lab and not
   tested again in the image repository.
 - The opt-in path of `uconsole-grow-rootfs.service`: the captured runs are from before it became
   opt-in and before its script was hardened.
-- The first generation of host keys on a card: no capture of that boot is held.
+- The first generation of host keys on a card: seen in the emulator, where four keys existed
+  after the first boot; no capture of that boot on a card is held.
 - Whether the kernel the image ships needs anything changed for `iwd` to start. The lab cards
   carry drop-ins for `iwd`, made while the board still ran the vendor's kernel, that are not in
   the overlay the image is built from.
-- No image has been built on a public base root filesystem, so `sshd`, `iwd` and the network
-  services being enabled is a property of the lab cards only.
+- That the root filesystem as built (Arch RISC-V's base plus the packages the provisioner
+  installs) works with the board's own hardware. The lab cards were built on a root filesystem
+  captured from an earlier card, not on this one.

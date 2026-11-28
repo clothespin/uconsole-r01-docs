@@ -17,11 +17,10 @@ where to start. A build cannot yet be done from public material alone. It needs:
 - the kernel package, which the builder takes by checksum. It is to come from a release of the
   kernel repository, and there is none yet;
 - the vendor boot region, which is to be committed to the image repository and is not there yet;
-- the console configuration and font files, which the builder reads from the unpublished lab
-  tree;
-- a base root filesystem, and no public one exists. The cards that have booted were built on a
-  root filesystem captured from a lab card. An image of that kind carries that card's credentials
-  and is never published.
+- a root filesystem, which `uconsole-r01-rootfs-arch` builds from the Arch RISC-V base and the
+  board files of `uconsole-r01-board`. It was first built on 2026-11-28; neither repository is
+  public yet. (The cards that booted before that were built on a root filesystem captured from a
+  lab card. An image of that kind carries that card's credentials and is never published.)
 
 ## What you need
 
@@ -128,7 +127,8 @@ bootloader's marker files on p2 do and how to replace a kernel from a card reade
   compares a built image against it.
 - The output file name and the `SHA256SUMS` beside it: `scripts/make-image.sh`.
 - What a build needs, and where it looks for each input: `parts/inputs.sh` and the image
-  repository's `README.md`.
+  repository's `README.md`; for the root filesystem, `provision/inputs.conf` in
+  `uconsole-r01-rootfs-arch`.
 - `extlinux.conf` must be absent: the header of `parts/boot.cmd`, which records the order in
   which the vendor U-Boot looks; `parts/layout.sh` holds the rule that p3 carries the boot files
   and nothing else.
@@ -143,7 +143,8 @@ bootloader's marker files on p2 do and how to replace a kernel from a card reade
 ## Not verified
 
 - **No release image exists.** No step on this page has been walked through on a card flashed
-  from a release. The only cards that have booted were written from lab builds.
+  from a release. The only cards that have booted were written from lab builds; the first image
+  built from the repositories (2026-11-28) has booted in an emulator only.
 - Whether a release will carry the image compressed is not decided. The builder writes an
   uncompressed `.img`.
 - The `write-image.sh` lines above are taken from the script's usage text; this book holds no
