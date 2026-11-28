@@ -88,8 +88,7 @@ Pairing a device but hearing nothing is an audio-route question, not a Bluetooth
 ## Evidence
 
 - The three files, their sizes and checksums, and the derivation of the NVRAM name:
-  `PROVENANCE.md` and `SHA256SUMS`, kept beside the firmware files in the repository that carries
-  them (the board repository, `uconsole-r01-board`).
+  `NOTICE-firmware.md` and `firmware/SHA256SUMS` in the board repository, `uconsole-r01-board`.
 - Neither file in Arch's firmware package: `linux-firmware-broadcom` 20261019-1 listed with
   `pacman -Fl` on 2026-11-22, 119 files, no `brcmfmac43456-sdio.bin` and no `BCM4345C5.hcd`
   (lab notes, not published).

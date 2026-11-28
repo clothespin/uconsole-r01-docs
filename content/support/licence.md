@@ -5,9 +5,6 @@
 This page states facts and a procedure. It deliberately does **not** assert a licence over the vendor
 material, and it makes no compliance claim on anyone's behalf.
 
-Three things on this page are decided and not yet done in the repositories. Each is marked
-**decided, not done** where it comes up.
-
 ## What ships, and what is claimed about it
 
 The image contains the vendor's boot chain, bytes 8192 to 32 MiB, copied byte-for-byte from a
@@ -24,15 +21,14 @@ vendor uConsole R-01 image. Inside that region:
 so a corresponding-source offer could not be honoured, and none is made. The image asserts no licence
 over these bytes and no compliance claim for the OpenSBI or U-Boot builds inside them.
 
-**Decided, not done:** the region is to be committed to the image repository. Today the
-repository does not contain the file. Its `.gitignore` still excludes it, its `LICENSE` and
-`README.md` still say it is not shipped, and the builder reads the region from a path given at
-build time.
+The region is committed to the image repository as `vendor/boot-region.bin.xz`, and that
+repository's `NOTICE.md` records what is written above.
 
 The builder also accepts a region you supply (`--bootloader <file>`), and uses it only if its
 length, its `sha256` and the boot0 header match what the repository pins. That is the path for
-anyone who would rather cut the region out of their own vendor image, and the path if the file is
-ever removed (see the takedown procedure below).
+anyone who would rather cut the region out of their own vendor image - the image repository's
+`scripts/extract_bootloader.sh` does it, and run on the vendor's `uConsole_R01_v1.3b.img` it gives
+the same region - and the path if the file is ever removed (see the takedown procedure below).
 
 The image carries no device-unique data: no MAC addresses, keys, e-mail addresses, hostnames or
 paths inside the vendor region.
@@ -58,9 +54,8 @@ their provenance and checksums recorded beside them so their origin is verifiabl
   complete series is in the patch repository — that is the corresponding source for the kernel we
   ship. Files the series adds keep the licence line they carry; the patch repository's
   `NOTICE-inheritance.md` lists them.
-- **Scripts, units, tooling and documentation written for this project:** MIT. **Decided, not
-  done:** the repositories' `LICENSE` files still record the earlier "undecided" state, and none
-  carries the MIT text yet.
+- **Scripts, units, tooling and documentation written for this project:** MIT, the `LICENSE` of
+  the board, root filesystem, kernel packaging, image and documentation repositories.
 - **Third-party files keep their own terms.** Attribution headers on third-party patches are
   preserved verbatim; do not strip them.
 
@@ -79,8 +74,8 @@ their provenance and checksums recorded beside them so their origin is verifiabl
 The accepted position for this material is: *someone emails, and the file is deleted.* The
 procedure is written down so that it is one commit rather than an afternoon.
 
-**Decided, not done:** each repository is to get a `TAKEDOWN.md` with a contact address and this
-procedure before it is published. None has one yet.
+The image repository's `TAKEDOWN.md` is this procedure for the boot region. A rights holder
+reaches the project through the repositories' issues.
 
 Scope — remove only what was named:
 
@@ -110,49 +105,31 @@ Steps:
 
 ## Related documents
 
-Two files at the root of the documentation repository
-([github.com/clothespin/uconsole-r01-docs](https://github.com/clothespin/uconsole-r01-docs), not
-published yet) are meant to carry this position for a redistributor. Both are placeholders today
-and neither is part of this book:
-
-- `NOTICE-image.md` — the notice that is to ship with the image builder.
-- `PROVENANCE.md` — per-file provenance and checksums for every redistributed binary.
+- The image repository's `NOTICE.md`: the boot region - provenance, checksums, contents, and what
+  is not claimed - and whose terms each part of an image carries. Its `TAKEDOWN.md`: the removal.
+- The board repository's `NOTICE.md` and `NOTICE-firmware.md`: the firmware files and the console
+  font, with their provenance and checksums.
 
 ## Evidence
 
-- The contents of the vendor region and the absence of licence text: an inspection of the
-  33 546 240-byte region, part by part. boot0 carries no licence text; the OpenSBI fork carries no
-  BSD-2-Clause notice; the U-Boot build carries the GPL-2.0 text and no written source offer
-  (lab notes, not published).
-- Byte-for-byte from a vendor image: the same span read out of the vendor's
-  `uConsole_R01_v1.3b.img` gives the same `sha256` as the region (lab notes, not published).
-- No device-unique data in the region: the same inspection found no MAC address, key, e-mail
-  address, hostname or path (lab notes, not published).
+- The contents of the vendor region and the absence of licence text, from an inspection of the
+  33 546 240-byte region, part by part; that it is the vendor image's own bytes 8192 .. 32 MiB;
+  and that it holds no device-unique data: the image repository's `NOTICE.md`.
 - The region's length and `sha256` as the builder pins them, and the checks on a supplied
   region: `parts/inputs.sh` and `scripts/make-image.sh` in the image repository.
-- The region not yet committed: `.gitignore`, `LICENSE` and `README.md` of the image repository.
 - The three firmware files, their sizes, checksums and the derivation of the NVRAM file's name:
-  `PROVENANCE.md` and `SHA256SUMS`, kept beside the firmware files in the repository that carries
-  them (the board repository, `uconsole-r01-board`). The same three files built into the kernel:
-  `CONFIG_EXTRA_FIRMWARE` in the kernel repository's `config/r01.config`.
+  `NOTICE-firmware.md` and `firmware/SHA256SUMS` in the board repository. The same three files built
+  into the kernel: `CONFIG_EXTRA_FIRMWARE` in the kernel repository's `config/r01.config`.
 - The patch series' licence inheritance and the attribution that has to survive regeneration:
   `NOTICE-inheritance.md` in the patch repository, whose `LICENSE` is the kernel's own `COPYING`.
-- The "undecided" state the MIT decision replaces: the `LICENSE` files of the image, rootfs,
-  kernel and documentation repositories.
 
 ## Not verified
 
 - **No lawyer has reviewed this position.** It is a statement of facts plus a procedure, not a legal
   opinion.
 - This page prints no checksum. The boot region's is pinned in the image repository and the
-  firmware files' are recorded beside them; the two placeholder files in the documentation
-  repository carry none yet.
-- The script that cuts the boot region out of a vendor image exists only in the lab tree. The
-  repositories that are to be published say where the region lies and what it must hash to, and
-  carry no tool for extracting it.
+  firmware files' are recorded beside them.
 - The provenance record says which `BCM4345C5.hcd` the kernel loads and that it is not the copy
   found in the vendor image. It does not say where the shipped file was obtained.
-- Board-support files, the firmware among them, are to move to a shared repository before
-  publication. Where the firmware and its provenance record live will change with that.
 - Whether the vendor region's provenance can be established beyond "a vendor image" is open: the
   inspection identifies what the bytes are, not who owns them.

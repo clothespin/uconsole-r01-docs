@@ -24,12 +24,11 @@ should appear here. Last brought up to date 2026-11-27.
 
 | file | what it needs |
 |---|---|
-| `NOTICE-image.md` (repo root) | the notice text, checked against what ships. It still cites lab paths and still says licensing of the project's own files is undecided |
-| `PROVENANCE.md` (repo root) | one row per redistributed binary, generated from the artefact rather than retyped. It still cites lab paths |
-| `LICENSE`, `README.md` (repo root) | both still describe the state before the MIT decision; the README also describes lab captures as "held privately" |
+| `README.md` (repo root) | still describes lab captures as "held privately" |
 
-`NOTICE-image.md` and `PROVENANCE.md` are outside `content/`, so the book does not render them.
-The licence page names them in plain text.
+The notices that were placeholders here live with what they describe since 2026-11-28: the boot
+region's in the image repository (`NOTICE.md`, `TAKEDOWN.md`), the firmware's in the board
+repository (`NOTICE-firmware.md`). `LICENSE` is MIT.
 
 ## Waiting on something outside this repo
 

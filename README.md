@@ -9,9 +9,8 @@ under "Open disagreement" below rather than silently resolved.
 
 **State after R5: pages written, placeholders listed.** `content/` holds the user-facing pages
 (install, first boot, Wi-Fi/Bluetooth, cellular, GNSS, audio, battery, suspend, recovery,
-troubleshooting) plus the licence position in `content/support/licence.md`. `NOTICE-image.md` and
-`PROVENANCE.md` at the root are **placeholders**, and `TODO.md` lists every placeholder and every
-unverified claim a reader can see. `evidence/` still holds `.gitkeep` only — pages name their
+troubleshooting) plus the licence position in `content/support/licence.md`, and `TODO.md` lists
+every unverified claim a reader can see. `evidence/` still holds `.gitkeep` only — pages name their
 captures and quote the decisive lines, with the captures held privately (see `TODO.md`).
 
 ## What this repo owns (§2.5)
