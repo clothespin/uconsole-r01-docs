@@ -171,6 +171,11 @@ behind before time synchronisation corrected it.
   of 2026-11-27, 39 rows passed and none failed (lab notes, not published).
 - Boot time: `systemd-analyze` on the lab card, 2026-11-20: 3.1 s in the kernel and 1 min 3.5 s
   in userspace (lab notes, not published).
+- `iwd` without the drop-ins the lab cards carry (they switch off its sandboxing and were made
+  while the board still ran the vendor's kernel; the image does not have them): with all three
+  moved out of the way on the lab card, which runs the kernel this image ships, `iwd` restarted,
+  the board was back on the network with an address about a second later, and `iwd` ran without
+  a restart until they were put back (2026-11-28; lab notes, not published).
 - The clock: `rtc0` present on the lab card and equal to the wall clock after synchronisation,
   2026-11-20; found eight days behind before `systemd-timesyncd` stepped it (lab notes, not
   published).
@@ -189,9 +194,6 @@ behind before time synchronisation corrected it.
   opt-in and before its script was hardened.
 - The first generation of host keys on a card: seen in the emulator, where four keys existed
   after the first boot; no capture of that boot on a card is held.
-- Whether the kernel the image ships needs anything changed for `iwd` to start. The lab cards
-  carry drop-ins for `iwd`, made while the board still ran the vendor's kernel, that are not in
-  the overlay the image is built from.
 - That the root filesystem as built (Arch RISC-V's base plus the packages the provisioner
   installs) works with the board's own hardware. The lab cards were built on a root filesystem
   captured from an earlier card, not on this one.
