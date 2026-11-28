@@ -1,9 +1,9 @@
 name: ci
 
-# docs/design-repos.md §5.2 (jobs), §5.7 (permissions). R0 created this file (§7): only `lint` has a
-# body. The other jobs are present but disabled with `if: ${{ false }}` — a job with no body must not
-# report green, because a green run means the job's stated assertion and nothing more (§5.1 rule 2,
-# §5.6).
+# docs/design-repos.md §5.2 (jobs), §5.7 (permissions). `lint`, `build` and `prose` have bodies.
+# `claims` and `versions` are present but disabled with `if: ${{ false }}` - a job with no body must
+# not report green, because a green run means the job's stated assertion and nothing more
+# (§5.1 rule 2, §5.6).
 
 on:
   pull_request:
@@ -37,16 +37,27 @@ jobs:
           echo "ok: no forbidden path"
 
   build:
-    # TODO(R5 follow-up): `mdbook build` in strict mode (book.toml sets create-missing = false);
-    # fail on a broken internal link or a missing page. ci/build.sh wraps it. R5 wrote the pages and
-    # SUMMARY.md, so this job would now have something to build; it is still disabled because
-    # ci/build.sh does not exist and enabling a job that only echoes would report green for an
-    # assertion it does not make (§5.1 rule 2).
-    if: ${{ false }}
+    # mdbook in strict mode: book.toml sets create-missing = false, so a page SUMMARY.md lists
+    # that does not exist fails the build.  The binary is mdBook's own release, checked against
+    # the sha256 GitHub publishes for it, and the version is the one the pages were last built
+    # with by hand (0.5.4).
     needs: lint
     runs-on: ubuntu-latest
     steps:
-      - run: echo 'not implemented (R5)'
+      - uses: actions/checkout@v4
+      - name: mdbook 0.5.4, checked
+        run: |
+          set -eu
+          f=mdbook-v0.5.4-x86_64-unknown-linux-gnu.tar.gz
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$f" "https://github.com/rust-lang/mdBook/releases/download/v0.5.4/$f"
+          echo "3f28de05dafca9d0f2eab99c662116b0e37b89b1d96a08f8f430b9eeae958cd7  $RUNNER_TEMP/$f" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/mdbook" --version
+      - name: mdbook build
+        run: |
+          set -eu
+          "$RUNNER_TEMP/mdbook" build -d "$RUNNER_TEMP/book" .
+          echo "ok: $(find "$RUNNER_TEMP/book" -name '*.html' | wc -l) pages built"
 
   claims:
     # TODO(R5 follow-up): every support-matrix row must carry an `evidence:` target, and every such
@@ -71,13 +82,22 @@ jobs:
       - run: echo 'not implemented (R5)'
 
   prose:
-    # TODO(R5 follow-up): grep for the forbidden shapes — a LAN IP, a MAC, a lab path, and the words
-    # "must have"/"should work" without an evidence link (§5.2). Kept as a separate job from `lint`
-    # because it is a rule about what the prose asserts, not about what the tree contains. R5 ran the
-    # patterns by hand over content/ (clean); the job is still disabled for the reason above: a job
-    # with no body must not report green.
-    if: ${{ false }}
+    # The shapes a published page must not carry: a path into the unpublished lab tree, an
+    # address on the author's LAN, a MAC address.  Kept apart from `lint` because it is a rule
+    # about what the prose says, not about which files the tree holds.  (The other half of the
+    # design's rule - "must have" or "should work" without an evidence line - needs a judgement a
+    # grep cannot make, and is not attempted.)
     needs: lint
     runs-on: ubuntu-latest
     steps:
-      - run: echo 'not implemented (R5)'
+      - uses: actions/checkout@v4
+      - name: No lab path, LAN address or MAC in content/
+        run: |
+          set -eu
+          hits=$(grep -rnE 'docs/[0-9]{2}-|evidence/|scripts/assemble|/home/[a-z]|192\.168\.1\.[0-9]|([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}' content/ || true)
+          if [ -n "$hits" ]; then
+            echo "::error::a lab path, a LAN address or a MAC in a published page:"
+            echo "$hits"
+            exit 1
+          fi
+          echo "ok: $(find content -name '*.md' | wc -l) pages, none cites the lab, the LAN or a MAC"
