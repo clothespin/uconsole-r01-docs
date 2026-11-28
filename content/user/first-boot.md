@@ -3,8 +3,8 @@
 **Audience:** user. You have flashed the card, you have not booted it yet.
 
 No image has been published ([Flash the image](install.md)). One was first built from the
-project's repositories on 2026-11-28; it has run in an emulator and not yet on a board. This page
-says what that image does, and marks what has only been seen in emulation.
+project's repositories on 2026-11-28 and has run on the lab board, from a fresh card. This page
+says what that image does, and what of it has been seen on the board.
 
 ## What runs once
 
@@ -73,7 +73,8 @@ A login prompt is offered in three places:
    the node.
 3. **Over SSH**, once the board is on a network.
 
-Expect to wait for the prompt: on the lab card `systemd-analyze` reported 1 min 7 s for a boot.
+Expect to wait for the prompt: the first boot of a fresh card took 1 min 0.8 s by `systemd-analyze`
+(3.4 s in the kernel, 57.4 s in userspace).
 
 ## SSH
 
@@ -152,7 +153,18 @@ behind before time synchronisation corrected it.
   root could log in over SSH with a password: `provision/provision.sh` and
   `scripts/check-rootfs.py` in the root filesystem repository. `scripts/verify-image.sh` in the
   image repository has the matching rows, and one for an autologin.
-- An image built on 2026-11-28 (not published), started in an emulator with its own kernel
+- The image built on 2026-11-28 (not published), written to a fresh card with the image
+  repository's writer and booted on the lab board, 2026-11-28. The USB console offered a login
+  95 s after power-on; the first login as root was made to set a new password before anything
+  else; `systemctl is-system-running` answered `running` with no failed unit; the first-boot unit
+  had installed root's key from p2 and left its marker; four SSH host keys and a machine-id had
+  been made on that boot; `sshd`, `iwd`, `systemd-networkd`, `systemd-resolved`,
+  `systemd-timesyncd`, `bluetooth` and the logins on `tty1` and the USB console were active;
+  with a Wi-Fi profile placed on the card it joined the network, and SSH as root with the key from
+  p2 worked; the 4G module was off and `uconsole-4g.target` disabled. The lab's acceptance script
+  on that card: 38 rows passed, none failed, including a full 4G on/off cycle with cellular data
+  and a GNSS fix (lab notes, not published).
+- The same image started in an emulator with its own kernel
   (QEMU's `virt` machine, the image repository's `tests/qemu-boot.py`): a login prompt 27 s after
   power-on; the first login as root was made to set a new password before anything else; four
   SSH host keys and a machine-id existed that the image does not ship; `systemctl
@@ -182,18 +194,16 @@ behind before time synchronisation corrected it.
 
 ## Not verified
 
-- **Nothing on this page has been seen on a board with an image built from the repositories.**
-  The first such image has only run in an emulator, which has no panel, no Wi-Fi chip, no modem
-  and no USB console.
+- **One card, one board.** The image has booted on the lab board from one fresh card, then
+  rebooted four times; it has not run on any other uConsole.
+- **The panel of a clean card.** The board run was driven over the USB cable; nobody has logged in
+  with the built-in keyboard on a card built from the repositories, or looked at its console font.
+- The first reboot of that card left its root filesystem needing journal recovery at the next
+  mount. Its journal stops 0.1 s after the reboot was requested; three later reboots, recorded on
+  the USB console, shut down cleanly in under 2 s of the final phase. Not explained.
 - How an expired password behaves when a key from p2 is used for the first SSH login. Expect to
   have to log in once interactively before a key alone gets you in.
-- `uconsole-firstboot.service` installing a key or applying `r01-firstboot.conf`: this book
-  holds no capture of it. The script's own header says it was carried over from the lab and not
-  tested again in the image repository.
+- `uconsole-firstboot.service` applying `r01-firstboot.conf` (host name, timezone): not tried.
+  Installing a key from p2 was seen on the board (Evidence).
 - The opt-in path of `uconsole-grow-rootfs.service`: the captured runs are from before it became
   opt-in and before its script was hardened.
-- The first generation of host keys on a card: seen in the emulator, where four keys existed
-  after the first boot; no capture of that boot on a card is held.
-- That the root filesystem as built (Arch RISC-V's base plus the packages the provisioner
-  installs) works with the board's own hardware. The lab cards were built on a root filesystem
-  captured from an earlier card, not on this one.

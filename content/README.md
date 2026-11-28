@@ -44,7 +44,7 @@ that is not present).
 | cellular data | verified | the module's own router (RNDIS): IPv4 lease and IPv6 `/64` on `usb0`, HTTP 200 over each; nothing is translated on the board | other carriers and SIMs; a SIM whose only connection is IPv6-only |
 | GNSS | partial | with assistance data the engine acquires within seconds and reports 3D fixes; the 50-minute engine limit of the modem is handled | reception with a proper antenna (on the improvised one a fix was held about a quarter of the time); time to first fix |
 | clean reboot | partial | repeated clean reboots observed on mainline | a stored boot_id pair per release |
-| watchdog | partial | on the lab card of 2026-11-20 systemd fed `/dev/watchdog0`, 16 s timeout | the 300 s timeout the image's overlay sets now (not measured on a card); recovery from a kernel-level hang |
+| watchdog | partial | systemd arms the SoC's watchdog with a 16 s timeout, the longest it can count; seen on a card built from the repositories, 2026-11-28 | a reset of a wedged board (never provoked); recovery from a kernel-level hang |
 | package management | partial | pacman sync db, keyring, 204 packages | building every AUR package (binaries using `fence.tso` died of SIGILL until the kernel emulated it; other such cases are unknown) |
 | GPU acceleration | unverified | — | nothing has been measured |
 | camera | unverified | no camera hardware present | — |
@@ -85,9 +85,12 @@ skeleton. `TODO.md` at the repository root records what is still missing.
   [Suspend](user/suspend.md) quotes the log.
 - Cellular data and GNSS: measurements of 2026-11-26 and 2026-11-27, listed on
   [Cellular data](user/cellular-4g.md) and [GNSS](user/gnss.md) (lab notes, not published).
-- The watchdog timeout the image is built with: the systemd drop-in in the overlay, which sets
-  `RuntimeWatchdogSec=300s`. The board repository's `README.md` records that the running lab
-  card did not have that file on 2026-11-27.
+- The watchdog: on a card built from the repositories, 2026-11-28, systemd reported "Watchdog
+  running with a hardware timeout of 16s" and held `/dev/watchdog0`. The setting before that,
+  300 s, could not be programmed - the SoC's watchdog counts at most 16 s - and left the board
+  with no watchdog at all ("Failed to set watchdog hardware timeout to 5min: Invalid argument").
+  The setting is `system.conf.d/10-watchdog.conf` in the board repository (lab notes, not
+  published, for the measurements).
 
 ## Not verified
 

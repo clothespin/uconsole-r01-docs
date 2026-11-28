@@ -85,7 +85,9 @@ scripts/write-image.sh --target /dev/sdX --image <image> --expect-serial <serial
 `--show` prints what the target is and stops. A real write needs both `--yes` and
 `--expect-serial`, which takes the target's own serial (udev `ID_SERIAL_SHORT`). A name such as
 `/dev/sdX` is not an identity: in this project one passed from the card reader to another USB
-device, and that device was overwritten.
+device, and that device was overwritten. Before writing, the tool also clears what the card held
+before - partition tables and filesystem signatures - because a reused card that had a GPT keeps
+a copy of it in its last sector, far past the end of the image.
 
 ## Verify the write
 
@@ -144,10 +146,11 @@ bootloader's marker files on p2 do and how to replace a kernel from a card reade
 
 - **No release image exists.** No step on this page has been walked through on a card flashed
   from a release. The only cards that have booted were written from lab builds; the first image
-  built from the repositories (2026-11-28) has booted in an emulator only.
+  built from the repositories (2026-11-28) has booted on the lab board from one card.
 - Whether a release will carry the image compressed is not decided. The builder writes an
   uncompressed `.img`.
-- The `write-image.sh` lines above are taken from the script's usage text; this book holds no
-  capture of a run.
+- `write-image.sh` has written one card from the repositories' image (2026-11-28): identity by
+  the reader's serial, the old partition table cleared, the whole 4 GiB read back equal. It took
+  14 minutes 27 s on that card, which writes at about 2-3 MB/s; a faster card is faster.
 - Writing from Windows or macOS: never tried by this project, and `write-image.sh` is
   Linux-only.

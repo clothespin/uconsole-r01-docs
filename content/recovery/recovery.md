@@ -92,13 +92,16 @@ Keep a copy of the image you flashed. Without it, "reflash" becomes "find the ri
 
 ## Watchdog: the case where it recovers itself
 
-The watchdog is there so that a wedged userspace resets the board instead of staying wedged. On
-the lab card of 2026-11-20 systemd fed `/dev/watchdog0` with a 16-second timeout. Later lab cards
-ran with nothing feeding the watchdog, and twice sat with the kernel up and no userspace until
-someone recovered them by hand. The overlay the image is built from now sets a 300-second
-timeout, for running and for rebooting. The long value is deliberate: on this single slow core, a
-watchdog that fires during a long package upgrade or a busy boot causes a reboot loop. The
-300-second setting has not been measured on a card.
+The watchdog is there so that a wedged userspace resets the board instead of staying wedged. Lab
+cards that ran with nothing feeding it twice sat with the kernel up and no userspace until
+someone recovered them by hand.
+
+The image arms the SoC's own watchdog with a 16-second timeout, for running and for rebooting.
+That is the longest it can count. A longer value was tried first, to keep a single slow core from
+being reset in the middle of a long upgrade, but systemd cannot program a timeout the hardware
+does not have, and when asked to it arms nothing: with 300 s the board had no watchdog at all.
+systemd pets it every 8 s from its own event loop, while upgrades, `fsck` and builds run in other
+processes, so a reset means systemd itself made no progress for 16 s, not that the core was busy.
 
 A wedged **kernel** does not recover this way: the board reboots or sits there, and the watchdog is
 not the tool for that. If the board reboots spontaneously and repeatedly, suspect the boot path
@@ -124,10 +127,12 @@ rather than the watchdog.
 - "A stale address looks exactly like a dead board": a ping to a remembered address showed
   100 % loss and no ARP entry while the board was up on another address. It was misread as a
   dead board more than once (lab notes, not published).
-- The 16 s watchdog: the row `wdt` of the lab's selftest, 2026-11-20: "systemd feeds
-  /dev/watchdog0 (timeout 16s)" (lab notes, not published). The 300 s setting, its reason, and
-  the two hangs of 2026-11-23 and 2026-11-24 with nothing feeding the watchdog: the comments in
-  the overlay's systemd drop-in, `system.conf.d/10-watchdog.conf`.
+- The 16 s watchdog on a card built from the repositories, 2026-11-28: "Watchdog running with a
+  hardware timeout of 16s", `/dev/watchdog0` held by PID 1, after boot and after `daemon-reexec`;
+  three reboots recorded on the USB console, each finishing its final phase in under 2 s. With
+  the earlier 300 s: "Failed to set watchdog hardware timeout to 5min: Invalid argument", and no
+  process holding the device (lab notes, not published). The two hangs of 2026-11-23 and
+  2026-11-24: the comments in `system.conf.d/10-watchdog.conf` in the board repository.
 
 ## Not verified
 
@@ -141,5 +146,4 @@ rather than the watchdog.
   limitation is deliberate and unmitigated.
 - Recovering a board whose USB console does not enumerate at all has no tested procedure beyond
   reflashing.
-- The 300-second watchdog on a card. This book also holds no capture of the watchdog actually
-  resetting a wedged board, at either timeout.
+- The watchdog resetting a wedged board: never provoked, so no capture of it exists.
