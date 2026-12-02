@@ -4,11 +4,12 @@
 
 ## Where to get the image
 
-New images are built every night from the `main` branches of every repo and the day's Arch RISC-V packages, then checked and uploaded to `uconsole-r01-rootfs-arch` GitHub Releases:
+Images are published on the `uconsole-r01-rootfs-arch` GitHub Releases page, in two kinds:
 
-**[github.com/clothespin/uconsole-r01-rootfs-arch/releases/latest](https://github.com/clothespin/uconsole-r01-rootfs-arch/releases/latest)**
+- **Release** - an image that has passed the project's acceptance tests on a uConsole. Start here if you want an image someone has run on the hardware, then update its packages with `pacman -Syu`. The kernel is not one of them yet: no package repository serves it, so a newer kernel comes with a newer image. The newest is always at **[github.com/clothespin/uconsole-r01-rootfs-arch/releases/latest](https://github.com/clothespin/uconsole-r01-rootfs-arch/releases/latest)**.
+- **Pre-release** (`nightly-<date>`) - built every night from the `main` branches of every repo and the day's Arch RISC-V packages, checked by `verify-image.sh` and booted in QEMU, but not run on a uConsole. Start here for the newest packages and kernel. When kernel.org publishes a new stable kernel, the nightly moves to it by itself if the project's patches still apply and the image still boots in QEMU. Only the newest three nightlies are kept.
 
-Download `uconsole-r01-arch.img.xz` (the image) and `SHA256SUMS` (verification data). The release notes give the kernel package version, the package count, the `verify-image.sh` and QEMU boot results, and the commits of `uconsole-r01-rootfs-arch`, `uconsole-r01-kernel-arch`, `uconsole-r01-patches`, `uconsole-r01-board` and `uconsole-r01-image-arch` it was built from. Only the newest three nightlies are published.
+Both are listed at [github.com/clothespin/uconsole-r01-rootfs-arch/releases](https://github.com/clothespin/uconsole-r01-rootfs-arch/releases). Download `uconsole-r01-arch.img.xz` (the image) and `SHA256SUMS` (verification data). The release notes give the kernel package version, the package count, the `verify-image.sh` and QEMU boot results, and the commits of `uconsole-r01-rootfs-arch`, `uconsole-r01-kernel-arch`, `uconsole-r01-patches`, `uconsole-r01-board` and `uconsole-r01-image-arch` it was built from.
 
 If you want to build the image yourself, read the Arch image repo's `README.md`. The kernel package is built from `uconsole-r01-kernel-arch`, the root filesystem is built from `uconsole-r01-rootfs-arch`, the board files from `uconsole-r01-board`, and the vendor boot region comes from the Arch image repo.
 
