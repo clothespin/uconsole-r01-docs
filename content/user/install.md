@@ -28,7 +28,7 @@ The partitions are the same sizes and offsets as the standard ClockworkPi image,
 | --- | --- | --- | --- |
 | Sectors 0-8191 | 4 MiB | - | Protected. **Partition 1 does not exist.** Partition table at sector 0 |
 | Byte 8192 to 32 MiB (sectors 16-65535) | 33546240 bytes, or 32 MiB - 8192 | - | Vendor boot loader: boot0, OpenSBI, U-Boot ([licensing](../support/license.md)). boot0 is read from byte 8192, so this region begins inside the protected one |
-| p2 `R01_EFI` | Start sector 69632, 249856 sectors (122 MiB) | vfat | Marker channel the boot loader reads and writes ([recovery](../recovery/recovery.md)). Empty |
+| p2 `R01_EFI` | Start sector 69632, 249856 sectors (122 MiB) | vfat | `uconsole.txt`, the settings file you can edit from any computer ([Settings](settings.md)), and the marker files the boot loader reads and writes ([recovery](../recovery/recovery.md)) |
 | p3 `R01_BOOT` | Start sector 319488, 1001472 sectors (489 MiB) | ext4 | All boot files: kernel, device tree, `boot.scr` |
 | p4 `R01_ROOT` | Start sector 1320960, up to 1 MiB before end of image | ext4 | Root filesystem |
 

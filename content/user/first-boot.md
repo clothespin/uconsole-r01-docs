@@ -10,19 +10,20 @@ The image builder installs two once-only units (`parts/firstboot/` in the Arch i
 
 | unit | runs when | what it does |
 |---|---|---|
-| `uconsole-firstboot.service` | `/root/.firstboot-done` does not exist | applies two optional files from p2, then creates the marker |
+| `uconsole-firstboot.service` | `/root/.firstboot-done` does not exist | applies what it finds on p2 (below), then creates the marker |
 | `uconsole-grow-rootfs.service` | `/etc/uconsole-r01/grow-rootfs` exists and `/root/.rootfs-grown` does not | grows p4 and its filesystem to the end of the card, then creates the marker |
 
 Delete a marker and its unit runs again at the next boot.
 
 The root filesystem adds a third, `uconsole-pacman-keyring.service`: it makes pacman's keyring, with a master key of this card's own (the image ships none, or every card would share one). It runs in the background at the lowest priority and took about 4 minutes on the lab board, finishing well after the login prompt. pacman needs the keyring to check package signatures, so let it finish before the first `pacman -Syu`; `systemctl status uconsole-pacman-keyring` shows when it has. Switched off before then, the card starts the keyring over at the next boot.
 
-### The two files on p2
+### What it reads from p2
 
 `uconsole-firstboot.service` is ordered before `sshd`. It mounts p2 on a temporary directory and looks in its root for:
 
 - **`authorized_keys`**: installed as `/root/.ssh/authorized_keys` (mode 600), then deleted from p2.
-- **`r01-firstboot.conf`**: two optional lines, `HOSTNAME=<name>` and `TIMEZONE=<Region/City>`. The file is read, never executed. A hostname has to be letters, digits and hyphens, at most 63 characters, not starting with a hyphen. A timezone has to exist under `/usr/share/zoneinfo/`. A value that fails its check is ignored, with a line in the journal.
+- **`uconsole.txt`**: the settings file every image carries on p2 ([Settings](settings.md)). At the first boot this service applies its `hostname=` and `timezone=`; the console setting is read at every boot instead.
+- **`r01-firstboot.conf`**: the older file, still read: `HOSTNAME=<name>` and `TIMEZONE=<Region/City>`. Where it and `uconsole.txt` both set a value, `uconsole.txt` wins. Both files are read, never executed. A hostname has to be letters, digits and hyphens, at most 63 characters, not starting with a hyphen. A timezone has to exist under `/usr/share/zoneinfo/`. A value that fails its check is ignored, with a line in the journal.
 
 It then unmounts p2 and creates `/root/.firstboot-done`. If p2 cannot be mounted read-write the unit fails and writes no marker, so it tries again at the next boot instead of losing the key.
 
@@ -47,7 +48,7 @@ The image has two accounts, `root` and `cpi`. Each has a default password that i
 
 A login prompt is offered in three places:
 
-1. **On the panel**, with the built-in keyboard. This is the kernel's own console, with a login on `tty1`; a second text login is on `tty2` (Ctrl+Alt+F2).
+1. **On the panel**, with the built-in keyboard. This is the kernel's own console, with a login on `tty1`; a second text login is on `tty2` (Ctrl+Alt+F2). `console=kmscon` in `uconsole.txt` puts kmscon on `tty1` instead ([Settings](settings.md)).
 2. **Over USB.** The board presents a serial console to a connected computer, where it appears as a `ttyACM` device, and a login runs on it. [Recovery](../recovery/recovery.md) has how to find the node.
 3. **Over SSH**, once the board is on a network.
 
@@ -88,7 +89,7 @@ This is checked, not assumed: the image builder stops if any of those units is e
 
 A selftest, `uconsole-selftest`, is planned and **not built**. The image installs its unit, disabled, and the unit does not start while the program is missing.
 
-Set the timezone and hostname from p2 with `r01-firstboot.conf`, or by hand:
+Set the timezone and hostname before the first boot with `uconsole.txt` on p2 ([Settings](settings.md)), or by hand:
 
 ```sh
 timedatectl set-timezone <Region/City>
@@ -121,5 +122,5 @@ Do not trust the clock until the network has answered. The SoC has a clock (`rtc
 - **The panel of a clean card.** The board run was driven over the USB cable; nobody has logged in with the built-in keyboard on a card built from the repositories, or looked at its console font.
 - The first reboot of the first of those images left its root filesystem needing journal recovery at the next mount. Its journal stops 0.1 s after the reboot was requested. Four later reboots recorded on the USB console were clean, among them the first reboot of the card's second image, so the case is not reproduced. Not explained.
 - How an expired password behaves when a key from p2 is used for the first SSH login. Expect to have to log in once interactively before a key alone gets you in.
-- `uconsole-firstboot.service` applying `r01-firstboot.conf` (host name, timezone): not tried. Installing a key from p2 was seen on the board (Evidence).
+- `uconsole-firstboot.service` applying `hostname=`/`timezone=` from `uconsole.txt` or `r01-firstboot.conf`: not tried on the board. The logic was exercised on the build host with stand-ins for the system commands (2026-12-02). Installing a key from p2 was seen on the board (Evidence).
 - The opt-in path of `uconsole-grow-rootfs.service`: the captured runs are from before it became opt-in and before its script was hardened.

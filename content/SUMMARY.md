@@ -6,6 +6,7 @@
 
 - [Flash the image](user/install.md)
 - [First boot](user/first-boot.md)
+- [Settings: uconsole.txt](user/settings.md)
 - [Wi-Fi and Bluetooth](user/wireless.md)
 - [Cellular data (4G)](user/cellular-4g.md)
 - [GNSS](user/gnss.md)
